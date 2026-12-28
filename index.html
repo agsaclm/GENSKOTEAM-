@@ -163,7 +163,7 @@ dialog::backdrop{background:#0b112099}
 </div></section>
 
 <section id="peserta"><div class="card">
-  <div class="head"><div class="filters"><input class="field" id="qP" placeholder="Cari Nama / ID Peserta..."><select class="field" id="gP"></select></div><button class="btn" onclick="editPeserta()">＋ Tambah Peserta Baru</button></div>
+  <div class="head"><div class="filters"><input class="field" id="qP" placeholder="Cari Nama / ID Peserta..."><select class="field" id="gP"></select></div><div class="filters"><button class="btn gray" onclick="unduhTemplate()">⬇ Template Excel</button><button class="btn green" onclick="$('fx').click()">⬆ Impor Excel</button><input type="file" id="fx" accept=".xlsx,.xls,.csv" hidden onchange="imporExcel(this)"><button class="btn" onclick="editPeserta()">＋ Tambah Peserta Baru</button></div></div>
   <div class="tbl"><table><thead><tr><th>ID Peserta</th><th>Nama Lengkap</th><th>L/P</th><th>Kelompok</th><th>No. HP Wali</th><th>Status</th><th>Aksi</th></tr></thead><tbody id="tP"></tbody></table></div>
 </div></section>
 
@@ -232,7 +232,7 @@ const save=()=>{try{localStorage.setItem('gkt',JSON.stringify(db))}catch(e){}};
 const person=id=>db.peserta.find(p=>p.id===id)||{nama:'(dihapus)',kel:'-',hp:''};
 const groups=()=>[...new Set(db.peserta.map(p=>p.kel))];
 const today=()=>new Date().toLocaleDateString('en-CA');
-const nextId=(list,pre)=>pre+String(Math.max(0,...list.map(x=>+x.id.split('-').pop()))+1).padStart(3,'0');
+const nextId=(list,pre)=>pre+String(Math.max(0,...list.filter(x=>x.id.startsWith(pre)).map(x=>parseInt(x.id.slice(pre.length),10)||0))+1).padStart(3,'0');
 const badge=s=>`<span class="badge ${esc(s)}">${esc(s)}</span>`;
 const toast=m=>{const t=$('toast');t.textContent=m;t.style.display='block';clearTimeout(t.h);t.h=setTimeout(()=>t.style.display='none',3000)};
 const rows=(el,a,n)=>$(el).innerHTML=a.join('')||`<tr><td colspan="${n}" style="text-align:center;color:#94a3b8">Belum ada data</td></tr>`;
@@ -350,6 +350,121 @@ function editPeserta(id){
  const p=db.peserta.find(x=>x.id===id);
  modal(p?'Edit Peserta':'Tambah Peserta Baru',[['nama','Nama Lengkap','text'],['jk','L/P','select',['L','P']],['kel','Kelompok','text'],['hp','No. HP Wali','tel'],['lahir','Tanggal Lahir','date'],['status','Status','select',['Aktif','Nonaktif']]],
   p||{jk:'L',status:'Aktif'},v=>p?Object.assign(p,v):db.peserta.push({id:nextId(db.peserta,'GKT-2026-'),...v}));
+}
+/* ---------- Impor peserta dari Excel ---------- */
+const muatXlsx=()=>window.XLSX?Promise.resolve():new Promise((ok,no)=>{
+ const s=document.createElement('script');
+ s.src='https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js';
+ s.integrity='sha384-vtjasyidUo0kW94K5MXDXntzOJpQgBKXmE7e2Ga4LG0skTTLeBi97eFAXsqewJjw';s.crossOrigin='anonymous';
+ s.onload=ok;s.onerror=()=>{s.remove();no(new Error('Pustaka Excel gagal dimuat. Periksa koneksi internet.'))};
+ document.head.append(s);
+});
+const KOLOM={
+ id:[/^(id|kode|no|nomor)(peserta|anggota|siswa)$|^(id|kode|nis|nomorinduk)$/],
+ nama:[/^(nama|name|fullname)$|^nama(lengkap|peserta|siswa|anggota)(peserta|siswa)?$/],
+ jk:[/^(lp|jk|jeniskelamin|kelamin|gender)$/],
+ kel:[/^(nama)?(kelompok|kel|grup|group|regu)$/,/^kelas$/],
+ hp:[/^(no|nomor)?(hp|wa|whatsapp|telp|telepon|telpon|handphone)(wali|ortu|orangtua)$/,/^(no|nomor)?(hp|wa|whatsapp|telp|telepon|telpon|handphone)(peserta|aktif)?$/],
+ lahir:[/^(tanggal|tgl)?lahir$/],
+ status:[/^(status|keaktifan)$/]
+};
+function petaKolom(row){
+ const h=Array.from(row,v=>String(v??'').replace(/\(.*?\)/g,'').toLowerCase().replace(/[^a-z0-9]/g,'')),m={};
+ for(const k in KOLOM)for(const re of KOLOM[k]){const i=h.findIndex(x=>re.test(x));if(i>=0){m[k]=i;break}}
+ return m;
+}
+function tglISO(v,d1904){
+ let y,m,d;
+ if(typeof v==='number'){const t=XLSX.SSF.parse_date_code(v+(d1904?1462:0));if(!t)return '';y=t.y;m=t.m;d=t.d}
+ else{
+  let a=String(v).trim().match(/^(\d{4})[-\/.](\d{1,2})[-\/.](\d{1,2})/);
+  if(a)[,y,m,d]=a.map(Number);
+  else if(a=String(v).trim().match(/^(\d{1,2})[-\/. ]([a-z]+|\d{1,2})[-\/. ](\d{4})$/i)){
+   d=+a[1];y=+a[3];
+   m=+a[2]||['jan','feb','mar','apr','mei','jun','jul','agu','sep','okt','nov','des'].indexOf(a[2].slice(0,3).toLowerCase())+1;
+  }else return '';
+ }
+ const t=new Date(Date.UTC(y,m-1,d));
+ return t.getUTCMonth()===m-1&&t.getUTCDate()===d?t.toISOString().slice(0,10):'';
+}
+function bacaPeserta(wb){
+ for(const n of wb.SheetNames){
+  const isi=XLSX.utils.sheet_to_json(wb.Sheets[n],{header:1,raw:true,defval:'',blankrows:true});
+  const mulai=(XLSX.utils.decode_range(wb.Sheets[n]['!ref']||'A1')).s.r;
+  const hi=isi.slice(0,20).findIndex(r=>petaKolom(r).nama!=null);
+  if(hi<0)continue;
+  const m=petaKolom(isi[hi]),data=[],masalah=[],ids=new Set();
+  isi.slice(hi+1).forEach((r,i)=>{
+   const no=mulai+hi+i+2,raw=k=>m[k]==null?'':r[m[k]]??'',t=k=>String(raw(k)).replace(/\s+/g,' ').trim();
+   const id=t('id').toUpperCase(),nama=t('nama'),j=t('jk').toLowerCase(),st=t('status');
+   if(!nama){if(id||t('hp')||t('jk'))masalah.push(`Baris ${no}: nama kosong, dilewati`);return}
+   if(id&&!/^[A-Z0-9._-]+$/.test(id))return masalah.push(`Baris ${no} (${nama}): ID "${id}" hanya boleh huruf, angka, titik, - dan _, dilewati`);
+   if(id&&ids.has(id))return masalah.push(`Baris ${no} (${nama}): ID ${id} ganda di file, dilewati`);
+   if(id)ids.add(id);
+   const jk=/^(l|lk|laki.*|pria|male|m)$/.test(j)?'L':/^(p|pr|perempuan|wanita|female|f)$/.test(j)?'P':'';
+   if(!jk)masalah.push(`Baris ${no} (${nama}): L/P ${j?'tidak dikenali':'kosong'}`);
+   const lahir=raw('lahir')===''?'':tglISO(raw('lahir'),wb.Workbook?.WBProps?.date1904);
+   if(raw('lahir')!==''&&!lahir)masalah.push(`Baris ${no} (${nama}): tanggal lahir tidak terbaca`);
+   data.push({id,nama,jk,kel:t('kel'),hp:t('hp').replace(/\D/g,''),lahir,status:st?(/non|tidak|keluar/i.test(st)?'Nonaktif':'Aktif'):''});
+  });
+  return {data,masalah,sheet:n};
+ }
+ throw new Error('Kolom "Nama Lengkap" tidak ditemukan. Gunakan Template Excel.');
+}
+function cocok(list,v){
+ if(v.id)return list.find(p=>p.id===v.id);
+ const n=v.nama.toLowerCase(),k=v.kel.toLowerCase();
+ return list.find(p=>p.nama.toLowerCase()===n&&(!k||p.kel.toLowerCase()===k)&&(!v.lahir||!p.lahir||p.lahir===v.lahir));
+}
+function gabungPeserta(lama,data){
+ const hasil=lama.map(p=>({...p})),asal=[...hasil],baru=[];let ubah=0;
+ for(const v of data){
+  const p=cocok(asal,v);
+  if(p){for(const k in v)if(v[k])p[k]=v[k];ubah++}
+  else{const q={...v,kel:v.kel||'Tanpa Kelompok',status:v.status||'Aktif'};hasil.push(q);baru.push(q)}
+ }
+ for(const q of baru)if(!q.id)q.id=nextId(hasil,'GKT-'+today().slice(0,4)+'-');
+ return {hasil,baru:baru.length,ubah};
+}
+async function imporExcel(el){
+ const f=el.files[0];if(!f)return;
+ try{
+  toast('Membaca '+f.name+'...');await muatXlsx();
+  const {data,masalah,sheet}=bacaPeserta(XLSX.read(await f.arrayBuffer(),{raw:true,codepage:65001}));
+  if(!data.length)throw new Error('Tidak ada baris peserta yang bisa diimpor.');
+  const g=gabungPeserta(db.peserta,data);
+  $('frm').innerHTML=`<h3>Pratinjau Impor</h3><p class="sub">${esc(f.name)} • sheet ${esc(sheet)}</p>
+<p style="margin:14px 0"><b>${data.length}</b> peserta terbaca: ${g.baru} baru, ${g.ubah} memperbarui data yang ada</p>
+<div style="overflow:auto;max-height:230px;border:1px solid #e2e8f0;border-radius:12px"><table><thead><tr>${['ID','Nama','L/P','Kelompok','No. HP','Tgl Lahir'].map(h=>`<th style="padding:9px 12px">${h}</th>`).join('')}</tr></thead><tbody>${data.slice(0,50).map(v=>`<tr>${[v.id||'otomatis',v.nama,v.jk||'-',v.kel||'-',v.hp||'-',v.lahir||'-'].map(c=>`<td style="padding:8px 12px">${esc(c)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
+${data.length>50?`<p class="sub">Menampilkan 50 dari ${data.length} baris.</p>`:''}
+${masalah.length?`<details style="margin-top:12px;color:#b45309"><summary><b>${masalah.length} catatan</b></summary><div style="max-height:110px;overflow:auto">${masalah.map(esc).join('<br>')}</div></details>`:''}
+<label>Cara impor</label><select class="field" name="cara"><option value="gabung">Tambahkan dan perbarui data yang ada</option><option value="ganti">Ganti semua peserta (log presensi ikut dihapus)</option></select>
+<div style="display:flex;gap:10px;justify-content:flex-end;margin-top:22px"><button type="button" class="btn gray" onclick="dlg.close()">Batal</button><button class="btn green">Impor ${data.length} Peserta</button></div>`;
+  $('frm').onsubmit=e=>{
+   e.preventDefault();
+   const ganti=e.target.cara.value==='ganti';
+   if(ganti&&!confirm(`Hapus ${db.peserta.length} peserta dan ${db.log.length} log presensi yang ada, lalu ganti dengan isi file?`))return;
+   const r=gabungPeserta(ganti?[]:db.peserta,data);
+   db.peserta=r.hasil;if(ganti)db.log=[];
+   $('qP').value='';$('gP').value='';
+   save();$('dlg').close();render();toast(`Impor selesai: ${r.baru} baru, ${r.ubah} diperbarui`);
+  };
+  $('dlg').showModal();
+ }catch(e){toast(e.message||'File tidak bisa dibaca')}
+ finally{el.value=''}
+}
+async function unduhTemplate(){
+ try{
+  await muatXlsx();
+  const ws=XLSX.utils.aoa_to_sheet([['ID Peserta','Nama Lengkap','L/P','Kelompok','No. HP Wali','Tanggal Lahir','Status']]);
+  ws['!cols']=[16,30,6,20,18,16,10].map(wch=>({wch}));
+  for(let r=1;r<=500;r++)for(const c of ['E','F'])ws[c+(r+1)]={t:'s',v:'',z:'@'};
+  ws['!ref']='A1:G501';
+  const ket=XLSX.utils.aoa_to_sheet([['Kolom','Cara mengisi'],['ID Peserta','Boleh kosong, dibuat otomatis'],['Nama Lengkap','Wajib'],['L/P','L atau P'],['Kelompok','Contoh: Kelompok Alpha'],['No. HP Wali','Contoh: 081234567890'],['Tanggal Lahir','Contoh: 14/05/2008 (tanggal/bulan/tahun)'],['Status','Aktif atau Nonaktif, kosong berarti Aktif']]);
+  ket['!cols']=[{wch:18},{wch:45}];
+  const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'Peserta');XLSX.utils.book_append_sheet(wb,ket,'Petunjuk');
+  XLSX.writeFile(wb,'template-peserta.xlsx');
+ }catch(e){toast(e.message)}
 }
 function hapus(id){if(confirm('Hapus peserta '+person(id).nama+'?')){db.peserta=db.peserta.filter(p=>p.id!==id);save();render()}}
 function editSesi(id){
