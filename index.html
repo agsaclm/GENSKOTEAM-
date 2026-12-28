@@ -316,6 +316,10 @@ window.addEventListener('resize',aturGeser);
 
 /* ---------- Scan ---------- */
 let cam=null,lastScan='',lastAt=0;
+function cekWaktu(s,waktu){
+ const mnt=t=>{const [h,m]=t.split(':').map(Number);return h*60+m}, late=mnt(waktu)-mnt(s.mulai)-s.tol;
+ return late>0?{status:'Terlambat',ket:`Terlambat ${late} menit`}:{status:'Hadir',ket:'Tepat Waktu'};
+}
 function scan(code){
  code=code.trim().toUpperCase();if(!code)return;
  const p=db.peserta.find(x=>x.id===code), s=db.sesi.find(x=>x.id===$('sesi').value);
@@ -325,14 +329,35 @@ function scan(code){
  if(!s||s.status!=='Buka')return fail('Sesi sedang ditutup');
  let l=db.log.find(x=>x.pid===p.id&&x.sesi===s.id), dup=!!l;
  if(!l){
-  const now=new Date(), [h,m]=s.mulai.split(':').map(Number);
-  const late=now.getHours()*60+now.getMinutes()-(h*60+m+ +s.tol);
-  l={id:nextId(db.log,'PRS-'+today().replace(/-/g,'')+'-'),sesi:s.id,tgl:today(),waktu:now.toTimeString().slice(0,8),pid:p.id,status:late>0?'Terlambat':'Hadir',ket:late>0?`Terlambat ${late} menit`:'Tepat Waktu'};
+  const waktu=new Date().toTimeString().slice(0,8);
+  l={id:nextId(db.log,'PRS-'+today().replace(/-/g,'')+'-'),sesi:s.id,tgl:today(),waktu,pid:p.id,...cekWaktu(s,waktu)};
   db.log.push(l);save();render();
  }
+ if(dup&&$('fIzin')?.dataset.log===l.id&&!$('fIzin').hidden)return;
  $('valStat').textContent=dup?'Sudah Absen':'Berhasil';
+ kartuValid(l);
+}
+function kartuValid(l){
+ const p=person(l.pid), s=db.sesi.find(x=>x.id===l.sesi), hadir=['Hadir','Terlambat'].includes(l.status);
+ const tb=(st,on)=>`<button type="button" class="btn sm ${on?'':'gray'}" aria-pressed="${on}" onclick="pilihStatus('${esc(l.id)}','${st}')">${st}</button>`;
  $('valid').className='';
- $('valid').innerHTML=`<h3>${esc(p.nama)}</h3><p class="sub">${esc(p.id)} • ${esc(p.kel)}</p><p style="margin:14px 0">${badge(l.status)} ${l.waktu} — ${esc(l.ket)}</p>${waLink(p,s,l)}`;
+ $('valid').innerHTML=`<h3>${esc(p.nama)}</h3><p class="sub">${esc(l.pid)} • ${esc(p.kel)}</p><p style="margin:14px 0">${badge(l.status)} ${esc(l.waktu)} — ${esc(l.ket)}</p>
+<label>Pilih Status</label><div class="filters" id="pilSt">${tb('Hadir',hadir)}${tb('Izin',l.status==='Izin')}${tb('Sakit',l.status==='Sakit')}</div>
+<form id="fIzin" data-log="${esc(l.id)}" hidden><label for="alasan">Alasan <span id="stBaru"></span> (opsional)</label><div style="display:flex;gap:10px"><input class="field" id="alasan" maxlength="150" autocomplete="off"><button class="btn">Simpan</button></div></form>
+<div style="margin-top:18px">${waLink(p,s,l)}</div>`;
+}
+function pilihStatus(id,st){
+ const l=db.log.find(x=>x.id===id);if(!l)return toast('Data presensi tidak ditemukan');
+ if(st==='Hadir')return simpanStatus(l,cekWaktu(db.sesi.find(x=>x.id===l.sesi),l.waktu));
+ $('pilSt').querySelectorAll('button').forEach(b=>{const on=b.textContent===st;b.classList.toggle('gray',!on);b.setAttribute('aria-pressed',on)});
+ $('stBaru').textContent=st;$('alasan').value=l.status===st&&l.ket!==st?l.ket:'';
+ $('fIzin').hidden=false;$('alasan').focus();
+ $('fIzin').onsubmit=e=>{e.preventDefault();simpanStatus(l,{status:st,ket:$('alasan').value.trim()||st})};
+}
+function simpanStatus(l,v){
+ Object.assign(l,v);save();render();kartuValid(l);
+ $('valStat').textContent='Status Diubah';toast(`${person(l.pid).nama}: ${l.status}`);
+ if(!cam)$('manual').focus();
 }
 function waLink(p,s,l){
  if(db.set.mode!=='direct'||!p.hp)return '';
