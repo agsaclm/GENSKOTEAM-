@@ -50,12 +50,18 @@ h3{font-size:17px}
 .donut b{font-size:32px}.donut small{color:#94a3b8;font-weight:700}
 .legend{display:grid;grid-template-columns:1fr 1fr;gap:12px;border-top:1px solid #f1f5f9;padding-top:18px}
 .dot{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:8px}
-.bars{display:flex;height:200px;border-bottom:1px solid #cbd5e1;align-items:flex-end;justify-content:space-around}
-.grp{height:100%;display:flex;gap:5px;align-items:flex-end;position:relative;margin-bottom:0}
+.grid3>.card{min-width:0}
+.bars{display:flex;height:235px;padding-bottom:35px;overflow-x:auto;overflow-y:hidden;scrollbar-width:none}
+.bars::-webkit-scrollbar{display:none}
+.grp{flex:1 0 80px;height:200px;display:flex;gap:5px;align-items:flex-end;justify-content:center;position:relative;border-bottom:1px solid #cbd5e1}
+.geser{display:flex;align-items:center;gap:10px;margin-top:10px}.geser[hidden]{display:none}
+.geser input{flex:1;min-width:0;accent-color:#2563eb;cursor:pointer}
+.geser button{width:36px;height:36px;border-radius:10px;background:#f1f5f9;color:#334155;font-size:20px;font-weight:700;line-height:1;flex:none}
+.geser button:hover{background:#e2e8f0}.geser button:disabled{opacity:.4;cursor:default}
 .grp span{width:34px;border-radius:7px 7px 0 0;background:#2563eb}
 .grp span+span{background:#e2e8f0}
-.grp em{position:absolute;top:100%;left:0;right:0;text-align:center;font-style:normal;color:#64748b;padding-top:8px}
-.note{text-align:center;color:#64748b;margin-top:50px}
+.grp em{position:absolute;top:100%;left:0;right:0;text-align:center;font-style:normal;color:#64748b;padding:8px 5px 0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.note{text-align:center;color:#64748b;margin-top:18px}
 .recent{max-height:300px;overflow:auto}
 .item{display:flex;justify-content:space-between;align-items:center;background:#f8fafc;border-radius:12px;padding:13px;margin-bottom:12px}
 .item small{display:block;color:#64748b}
@@ -143,6 +149,7 @@ dialog::backdrop{background:#0b112099}
       <div class="legend"><span><i class="dot" style="background:#10b981"></i>Hadir Tepat</span><span><i class="dot" style="background:#f59e0b"></i>Terlambat</span><span><i class="dot" style="background:#8b5cf6"></i>Izin / Sakit</span><span><i class="dot" style="background:#ef4444"></i>Belum Hadir</span></div></div>
     <div class="card"><div class="head"><h3>KEHADIRAN PER KELOMPOK</h3><b style="color:#2563eb">Target Tim</b></div>
       <div class="bars" id="bars"></div>
+      <div class="geser" id="geser" hidden><button type="button" aria-label="Geser ke kiri" onclick="geserBar(-1)">‹</button><input type="range" id="gsl" min="0" value="0" aria-label="Geser diagram kelompok"><button type="button" aria-label="Geser ke kanan" onclick="geserBar(1)">›</button></div>
       <p class="note">■ <b style="color:#2563eb">Hadir</b> &nbsp; ■ Total Peserta<br><br>Komposisi rasio peserta yang telah check-in pada masing-masing kelompok.</p></div>
     <div class="card"><div class="head"><h3>PESERTA BARU ABSEN</h3><span class="badge Live">Live</span></div>
       <div class="recent" id="recent"></div>
@@ -289,11 +296,23 @@ function overview(){
  $('total').textContent=mine.length;
  const g=groups().map(k=>{const m=active.filter(p=>p.kel===k);return [k,m.filter(p=>mine.some(l=>l.pid===p.id&&['Hadir','Terlambat'].includes(l.status))).length,m.length]});
  const max=Math.max(1,...g.map(x=>x[2]));
- $('bars').innerHTML=g.map(([k,x,y])=>`<div class="grp"><span title="Hadir: ${x}" style="height:${x/max*100}%"></span><span title="Total: ${y}" style="height:${y/max*100}%"></span><em>${esc(k.replace('Kelompok ',''))}</em></div>`).join('');
+ $('bars').innerHTML=g.map(([k,x,y])=>`<div class="grp"><span title="Hadir: ${x}" style="height:${x/max*100}%"></span><span title="Total: ${y}" style="height:${y/max*100}%"></span><em title="${esc(k)}">${esc(k.replace('Kelompok ',''))}</em></div>`).join('');
+ aturGeser();
  const last=[...logs].reverse();
  $('recent').innerHTML=last.map(l=>`<div class="item"><div><b>${esc(person(l.pid).nama)}</b><small>${esc(person(l.pid).kel)} • ${l.waktu}</small></div>${badge(l.status)}</div>`).join('')||'<p class="empty">Belum ada yang absen</p>';
  rows('ringkas',last.slice(0,10).map(l=>`<tr><td>${l.waktu}</td><td><b>${esc(person(l.pid).nama)}</b></td><td>${esc(person(l.pid).kel)}</td><td>${badge(l.status)}</td><td>${esc(l.ket)}</td></tr>`),5);
 }
+
+function aturGeser(){
+ const b=$('bars'),sisa=b.scrollWidth-b.clientWidth,[ki,ka]=$('geser').querySelectorAll('button');
+ $('geser').hidden=sisa<2;
+ $('gsl').max=sisa;$('gsl').value=b.scrollLeft;
+ ki.disabled=b.scrollLeft<2;ka.disabled=b.scrollLeft>sisa-2;
+}
+function geserBar(arah){const b=$('bars');b.scrollBy({left:arah*b.clientWidth*.8,behavior:'smooth'})}
+$('gsl').addEventListener('input',e=>$('bars').scrollLeft=+e.target.value);
+$('bars').addEventListener('scroll',aturGeser);
+window.addEventListener('resize',aturGeser);
 
 /* ---------- Scan ---------- */
 let cam=null,lastScan='',lastAt=0;
