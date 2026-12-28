@@ -193,9 +193,9 @@ dialog::backdrop{background:#0b112099}
 </div></section>
 
 <section id="rekap"><div class="card">
-  <div class="noprint"><h3>Ekspor &amp; Rekap Laporan Kehadiran</h3><p class="sub">Unduh data kehadiran ke format CSV/Excel atau cetak PDF</p>
+  <div class="noprint"><h3>Ekspor &amp; Rekap Laporan Kehadiran</h3><p class="sub">Unduh data kehadiran ke file Excel (.xlsx) atau cetak PDF</p>
     <div class="filters" style="margin:25px 0"><label style="margin:0">Filter Sesi Kegiatan:<br><select class="field" id="rS"></select></label><label style="margin:0">Filter Kelompok:<br><select class="field" id="rG"></select></label><label style="margin:0">Filter Tanggal:<br><input class="field" type="date" id="rD"></label></div>
-    <button class="btn green" onclick="csv()">⬇ Unduh Laporan (CSV / Excel)</button> <button class="btn gray" onclick="print()">🖨 Cetak Lembar Laporan</button></div>
+    <button class="btn green" onclick="unduhLaporan()">⬇ Unduh Laporan (Excel)</button> <button class="btn gray" onclick="print()">🖨 Cetak Lembar Laporan</button></div>
   <h3 style="margin:30px 0 20px">Pratinjau Laporan</h3>
   <div class="tbl"><table><thead><tr><th>Tanggal &amp; Jam</th><th>ID</th><th>Nama</th><th>Kelompok</th><th>Status</th><th>Keterangan</th></tr></thead><tbody id="tR"></tbody></table></div>
 </div></section>
@@ -536,12 +536,21 @@ function card(){
  if(window.QRCode)new QRCode($('qr'),{text:p.id,width:90,height:90});else $('qr').textContent='QR butuh internet';
 }
 const report=()=>db.log.filter(l=>(!$('rS').value||l.sesi===$('rS').value)&&(!$('rG').value||person(l.pid).kel===$('rG').value)&&(!$('rD').value||l.tgl===$('rD').value));
-function csv(){
- const cell=v=>{v=String(v??'');if(/^[=+\-@]/.test(v))v="'"+v;return '"'+v.replace(/"/g,'""')+'"'};
- const data=[['ID Log','Tanggal','Jam','ID Peserta','Nama','Kelompok','Status','Keterangan'],...report().map(l=>[l.id,l.tgl,l.waktu,l.pid,person(l.pid).nama,person(l.pid).kel,l.status,l.ket])];
- const a=document.createElement('a');
- a.href=URL.createObjectURL(new Blob(['\ufeff'+data.map(r=>r.map(cell).join(',')).join('\n')],{type:'text/csv'}));
- a.download='laporan-presensi.csv';a.click();URL.revokeObjectURL(a.href);
+async function unduhLaporan(){
+ const isi=report();
+ if(!isi.length)return toast('Tidak ada data presensi untuk filter ini');
+ try{
+  await muatXlsx();
+  const tgl=t=>{const v=Date.parse(t+'T00:00:00Z');return isNaN(v)?t:{t:'n',v:v/864e5+25569,z:'dd/mm/yyyy'}};
+  const jam=t=>{const [h,m,d=0]=t.split(':').map(Number);return {t:'n',v:(h*3600+m*60+d)/86400,z:'hh:mm:ss'}};
+  const data=[['ID Log','Sesi Kegiatan','Tanggal','Jam','ID Peserta','Nama','Kelompok','Status','Keterangan'],
+   ...isi.map(l=>{const p=person(l.pid);return [l.id,db.sesi.find(s=>s.id===l.sesi)?.nama||l.sesi,tgl(l.tgl),jam(l.waktu),l.pid,p.nama,p.kel,l.status,l.ket]})];
+  const ws=XLSX.utils.aoa_to_sheet(data);
+  ws['!cols']=data[0].map((h,i)=>({wch:i===2||i===3?12:Math.min(45,Math.max(...data.map(r=>String(r[i]??'').length))+3)}));
+  ws['!autofilter']={ref:ws['!ref']};
+  const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'Laporan Presensi');
+  XLSX.writeFile(wb,`laporan-presensi-${today()}.xlsx`);
+ }catch(e){toast(e.message||'Laporan gagal dibuat')}
 }
 function saveSet(e){e.preventDefault();Object.assign(db.set,{mode:$('mode').value,tpl:$('tpl').value,folder:$('folder').value});save();toast('Konfigurasi disimpan')}
 
