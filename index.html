@@ -18,6 +18,7 @@ aside{position:fixed;inset:0 auto 0 0;width:295px;background:#0b1120;color:#cbd5
 .brand b{font-size:17px;display:block}.brand small{font-size:11.5px;font-weight:700;color:#cbd5e1}
 nav{padding:20px 14px;position:relative;user-select:none;-webkit-user-select:none}
 nav button{display:flex;gap:14px;align-items:center;width:100%;padding:8px 12px;border-radius:14px;font-weight:600;margin-bottom:8px;text-align:left;position:relative}
+nav button[hidden],.panitia .khusus{display:none}
 nav button:hover,nav button.on{color:#fff}
 nav button:focus-visible{outline:2px solid #93c5fd;outline-offset:2px}
 .bub{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;flex:none;background:#ffffff12;box-shadow:inset 0 0 0 1px #ffffff1a,inset 0 1px 0 #ffffff2e;transition:background .2s,color .2s}
@@ -37,6 +38,7 @@ h1 small{font-size:14px;font-weight:500;color:#94a3b8;text-transform:none;border
 .hr{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
 .pill{border:1px solid #e2e8f0;background:#f8fafc;border-radius:12px;padding:8px 14px;font-weight:600}
 .pill select{border:0;background:none;max-width:260px}
+#sink{color:#047857;border-color:#a7f3d0;background:#ecfdf5}#sink.sibuk{color:#1d4ed8;border-color:#bfdbfe;background:#eff6ff}#sink.putus{color:#b45309;border-color:#fde68a;background:#fffbeb}
 #clock{font-family:ui-monospace,monospace;color:#1d4ed8}
 #clock:before{content:"●";color:#10b981;margin-right:6px}
 .av{width:45px;height:45px;border-radius:12px;background:#0b1120;color:#fff;display:grid;place-items:center;font-weight:800}
@@ -157,6 +159,7 @@ section.baru .donut{animation:mekar .8s .1s cubic-bezier(.2,.9,.3,1) backwards}
   <div><h1><span id="title"></span><small>Performance at a Glance</small></h1><div class="sub" id="subtitle"></div></div>
   <div class="hr">
     <div class="pill">SESI: <select id="sesi"></select></div>
+    <div class="pill" id="sink" role="status">Tersimpan</div>
     <div class="pill" id="clock"></div>
     <div class="av" id="av">A</div><div><b id="uname">Administrator Utama</b><div id="urole" style="color:#2563eb;font-size:12px">Admin</div></div><button class="btn gray sm" onclick="logout()">Keluar</button>
   </div>
@@ -191,7 +194,7 @@ section.baru .donut{animation:mekar .8s .1s cubic-bezier(.2,.9,.3,1) backwards}
 </div></section>
 
 <section id="peserta"><div class="card">
-  <div class="head"><div class="filters"><input class="field" id="qP" placeholder="Cari Nama / ID Peserta..."><select class="field" id="gP"></select></div><div class="filters"><button class="btn gray" onclick="unduhTemplate()">⬇ Template Excel</button><button class="btn green" onclick="$('fx').click()">⬆ Impor Excel</button><input type="file" id="fx" accept=".xlsx,.xls,.csv" hidden onchange="imporExcel(this)"><button class="btn" onclick="editPeserta()">＋ Tambah Peserta Baru</button></div></div>
+  <div class="head"><div class="filters"><input class="field" id="qP" placeholder="Cari Nama / ID Peserta..."><select class="field" id="gP"></select></div><div class="filters"><button class="khusus btn gray" onclick="unduhTemplate()">⬇ Template Excel</button><button class="khusus btn green" onclick="$('fx').click()">⬆ Impor Excel</button><input type="file" id="fx" accept=".xlsx,.xls,.csv" hidden onchange="imporExcel(this)"><button class="khusus btn" onclick="editPeserta()">＋ Tambah Peserta Baru</button></div></div>
   <div class="tbl"><table><thead><tr><th>ID Peserta</th><th>Nama Lengkap</th><th>L/P</th><th>Kelompok</th><th>No. HP Wali</th><th>Status</th><th>Aksi</th></tr></thead><tbody id="tP"></tbody></table></div>
 </div></section>
 
@@ -221,7 +224,10 @@ section.baru .donut{animation:mekar .8s .1s cubic-bezier(.2,.9,.3,1) backwards}
   <div class="tbl"><table><thead><tr><th>Tanggal &amp; Jam</th><th>ID</th><th>Nama</th><th>Kelompok</th><th>Status</th><th>Keterangan</th></tr></thead><tbody id="tR"></tbody></table></div>
 </div></section>
 
-<section id="set"><div class="card">
+<section id="set"><div class="card" id="pindah" style="margin-bottom:30px" hidden>
+  <h3>Data lama di browser ini</h3><p class="sub" id="pindahKet" style="margin:6px 0 16px"></p>
+  <button type="button" class="btn" onclick="pindahLama()">Pindahkan ke Google Sheets</button>
+</div><div class="card">
   <h3>Konfigurasi Sistem &amp; Notifikasi WhatsApp</h3><p class="sub">Atur pesan yang dikirimkan ke orang tua / peserta saat presensi berhasil</p>
   <form style="max-width:840px" onsubmit="saveSet(event)">
     <label>Mode Notifikasi WhatsApp:</label><select class="field" id="mode"><option value="direct">DIRECT ONLY (Tombol 1-Klik wa.me Gratis Selamanya)</option><option value="off">Nonaktif</option><option value="api">API Gateway (perlu backend)</option></select>
@@ -243,23 +249,114 @@ const API_URL='https://script.google.com/macros/s/AKfycbz5GcFmaYlZSUrGEo2QmaNpFD
 
 const $=id=>document.getElementById(id);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const P=(id,nama,jk,kel,hp,lahir)=>({id,nama,jk,kel,hp,lahir,status:'Aktif'});
-const L=(n,waktu,pid,status,ket)=>({id:'PRS-20261115-00'+n,sesi:'SESI-001',tgl:'2026-11-15',waktu,pid,status,ket});
-const seed={
- peserta:[['Muhammad Rizky Pratama','L','Alpha'],['Siti Nur Aisyah','P','Alpha'],['Ahmad Fadhilah','L','Beta'],['Putri Ayu Wandira','P','Beta'],['Budi Santoso','L','Garuda'],['Dewi Lestari','P','Garuda'],['Fajar Ramadhan','L','Elang'],['Nabila Zahra','P','Elang']]
-   .map((a,i)=>P('GKT-2026-00'+(i+1),a[0],a[1],'Kelompok '+a[2],'8134567890'+(i+1),i?'':'2008-05-14')),
- sesi:[{id:'SESI-001',nama:'Presensi Pengajian Mumi',tgl:'2026-11-15',mulai:'08:30',tol:15,selesai:'12:00',status:'Buka'},
-   {id:'SESI-002',nama:'Musyawarah',tgl:'2026-11-15',mulai:'13:00',tol:15,selesai:'16:00',status:'Tutup'},
-   {id:'SESI-003',nama:'Workshop Kreatif GenSkoteam',tgl:'2026-11-16',mulai:'08:30',tol:10,selesai:'12:00',status:'Tutup'}],
- log:[L(1,'07:55:12','GKT-2026-001','Hadir','Tepat Waktu'),L(2,'08:05:40','GKT-2026-002','Hadir','Tepat Waktu'),L(3,'08:22:15','GKT-2026-003','Terlambat','Terlambat 7 menit'),L(4,'08:30:00','GKT-2026-004','Izin','Izin lomba akademik'),L(5,'08:45:00','GKT-2026-005','Sakit','Surat dokter terlampir')],
- set:{mode:'direct',folder:'',tpl:'Halo Bpk/Ibu wali dari {NAMA}, ananda tercatat presensi pada kegiatan {SESI} tanggal {TANGGAL} pukul {WAKTU} dengan status: *{STATUS}* ({KET}). Terima kasih - GenSkoteam.'}
+/* ---------- Database pusat (Google Sheets) ----------
+   db   = data yang tampil di layar
+   base = data terakhir dari server. Selisih db dan base = perubahan yang belum terkirim. */
+const KOL={peserta:['id','nama','jk','kel','hp','lahir','status'],sesi:['id','nama','tgl','mulai','tol','selesai','status'],log:['id','sesi','tgl','waktu','pid','status','ket'],set:['id','nilai']};
+const TB=Object.keys(KOL),kosong=()=>({peserta:[],sesi:[],log:[],set:{mode:'direct',folder:'',tpl:''}});
+const barisDb=d=>Object.fromEntries(TB.map(t=>[t,t==='set'?Object.entries(d.set).map(([k,v])=>[k,String(v??'')]):d[t].map(o=>KOL[t].map(k=>String(o[k]??'')))]));
+let db=kosong(),base=barisDb(db),user=null,versi='',jalan=false,ulang=false,pertama=true,jeda=0;
+function beda(a,b){
+ const ops=[];
+ for(const t of TB){
+  const A=new Map(a[t].map(r=>[r[0],r])),B=new Map(b[t].map(r=>[r[0],r]));
+  for(const [id,y] of B){
+   const x=A.get(id),d={};KOL[t].forEach((k,i)=>{if(i&&(!x||x[i]!==y[i]))d[k]=y[i]});
+   if(!x)ops.push({t,id,baru:1,d});else if(Object.keys(d).length)ops.push({t,id,d});
+  }
+  for(const id of A.keys())if(!B.has(id))ops.push({t,id,hapus:1});
+ }
+ return ops;
+}
+function terapkan(data,ops){ // db = data server + perubahan lokal yang belum terkirim
+ for(const t of TB){
+  const m=new Map(data[t].map(r=>[r[0],[...r]]));
+  for(const o of ops)if(o.t===t){
+   if(o.hapus){m.delete(o.id);continue}
+   if(!m.has(o.id)){
+    if(!o.baru||t==='log'&&[...m.values()].some(r=>r[1]===o.d.sesi&&r[4]===o.d.pid))continue;
+    m.set(o.id,[o.id]);
+   }
+   const r=m.get(o.id);KOL[t].forEach((k,i)=>{if(i)r[i]=o.d[k]??r[i]??''});
+  }
+  if(t==='set')for(const [k,v] of m.values())db.set[k]=v;
+  else{ // objek lama dipakai lagi supaya form yang sedang terbuka tetap menunjuk data yang benar
+   const lama=new Map(db[t].map(o=>[o.id,o]));
+   db[t]=[...m.values()].map(r=>Object.assign(lama.get(r[0])||{},Object.fromEntries(KOL[t].map((k,i)=>[k,r[i]]))));
+  }
+ }
+}
+const simpanLokal=()=>{
+ try{localStorage.setItem('gktOps',JSON.stringify(beda(base,barisDb(db))))}catch(e){}
+ try{localStorage.setItem('gktBase',JSON.stringify(base))}catch(e){localStorage.removeItem('gktBase')}
 };
-let db=seed;
-try{db=JSON.parse(localStorage.getItem('gkt'))||seed}catch(e){}
-const save=()=>{try{localStorage.setItem('gkt',JSON.stringify(db))}catch(e){}};
+const save=()=>{simpanLokal();clearTimeout(jeda);jeda=setTimeout(sinkron,200)};
+function muatLokal(){
+ try{
+  const b=JSON.parse(localStorage.getItem('gktBase')),o=JSON.parse(localStorage.getItem('gktOps'))||[];
+  if(b)base=b;terapkan(base,o);
+ }catch(e){}
+}
+function statusSink(kelas,teks){$('sink').className='pill '+kelas;$('sink').textContent=teks}
+const online=!!(window.google&&google.script&&google.script.run);
+function api(isi){
+ if(online)return new Promise((ok,no)=>google.script.run.withSuccessHandler(ok).withFailureHandler(no).api(isi));
+ return fetch(API_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(isi),signal:AbortSignal.timeout?.(45000)}).then(r=>r.json());
+}
+async function sinkron(){
+ if(!user)return;
+ if(jalan){ulang=true;return}
+ jalan=true;ulang=false;
+ const siapa=user,kirim=barisDb(db),ops=beda(base,kirim);
+ if(ops.length)statusSink('sibuk',`Menyimpan ${ops.length} data…`);else if(pertama)statusSink('sibuk','Memuat data…');
+ let gagal='';
+ try{
+  const r=await api(ops.length?{aksi:'simpan',token:siapa.token,ops}:{aksi:'ambil',token:siapa.token,versi});
+  if(user!==siapa)return;
+  if(!r.ok){
+   gagal=r.pesan||'Server bermasalah';
+   if(r.kode==='login'){simpanLokal();tampilLogin(gagal);return}
+  }else{
+   if(r.data){const sela=beda(kirim,barisDb(db));base=r.data;terapkan(base,sela);simpanLokal();isiSet()}
+   versi=r.versi;
+   if(r.data||pertama){if(pertama)pilihSesiHariIni();pertama=false;render()}
+   if(r.tolak)toast(r.tolak.join(' '));
+  }
+ }catch(e){gagal='Offline'}
+ finally{jalan=false}
+ const n=beda(base,barisDb(db)).length;
+ if(gagal)statusSink('putus',(gagal==='Offline'?'Offline':'Gagal tersambung')+(n?` · ${n} data menunggu`:''));
+ else statusSink(n?'sibuk':'',n?`Menyimpan ${n} data…`:'Tersimpan');
+ $('sink').title=gagal;
+ if(ulang||(!gagal&&n))sinkron();
+}
+setInterval(()=>{if(!document.hidden)sinkron()},10000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)sinkron()});
+window.addEventListener('online',()=>sinkron());
+function pilihSesiHariIni(){
+ options('sesi',db.sesi.map(s=>[s.id,s.nama]));
+ const s=db.sesi.find(s=>s.tgl===today()&&s.status==='Buka');if(s)$('sesi').value=s.id;
+}
+function isiSet(){ // jangan timpa form pengaturan yang sedang diketik
+ if($('set').contains(document.activeElement))return;
+ $('mode').value=db.set.mode;$('tpl').value=db.set.tpl;$('folder').value=db.set.folder;
+}
+/* Memindahkan data versi lama (tersimpan di browser ini) ke Google Sheets */
+function dataLama(){try{return localStorage.getItem('gktPindah')?null:JSON.parse(localStorage.getItem('gkt'))}catch(e){return null}}
+function cekLama(){
+ const d=dataLama();$('pindah').hidden=!d;
+ if(d)$('pindahKet').textContent=`Ditemukan ${d.peserta.length} peserta, ${d.sesi.length} sesi, dan ${d.log.length} presensi dari versi sebelumnya. Data yang ID-nya sudah ada di Google Sheets tidak ditimpa.`;
+}
+function pindahLama(){
+ const d=dataLama();if(!d||!confirm('Pindahkan data lama ke Google Sheets? Kalau isinya hanya data contoh, sebaiknya jangan.'))return;
+ for(const t of ['peserta','sesi','log']){const ada=new Set(db[t].map(o=>o.id));db[t].push(...d[t].filter(o=>/^[\w.-]+$/.test(o.id)&&!ada.has(o.id)))}
+ try{localStorage.setItem('gktPindah','1')}catch(e){}
+ save();render();cekLama();toast('Data lama sedang dikirim ke Google Sheets');
+}
 const person=id=>db.peserta.find(p=>p.id===id)||{nama:'(dihapus)',kel:'-',hp:''};
 const groups=()=>[...new Set(db.peserta.map(p=>p.kel))];
 const today=()=>new Date().toLocaleDateString('en-CA');
+const idLog=()=>'PRS-'+today().replace(/-/g,'')+'-'+Array.from(crypto.getRandomValues(new Uint8Array(6)),x=>(x%36).toString(36)).join('').toUpperCase();
 const nextId=(list,pre)=>pre+String(Math.max(0,...list.filter(x=>x.id.startsWith(pre)).map(x=>parseInt(x.id.slice(pre.length),10)||0))+1).padStart(3,'0');
 const badge=s=>`<span class="badge ${esc(s)}">${esc(s)}</span>`;
 const toast=m=>{const t=$('toast');t.textContent=m;t.style.display='block';clearTimeout(t.h);t.h=setTimeout(()=>t.style.display='none',3000)};
@@ -279,7 +376,8 @@ $('nav').innerHTML=pages.map(p=>`<button data-p="${p[0]}" onclick="go('${p[0]}')
 /* ---------- Animasi sidebar: ikon membesar saat digeser, indikator meluncur saat diklik/ditarik ---------- */
 const diam=matchMedia('(prefers-reduced-motion:reduce)');
 const sidebar=(()=>{
- const nav=$('nav'),lebar=matchMedia('(min-width:901px)'),B=[...nav.querySelectorAll('button')],N=B.length;
+ const nav=$('nav'),lebar=matchMedia('(min-width:901px)'),semua=[...nav.querySelectorAll('button')];
+ let B=semua,N=B.length;
  const ind=document.createElement('div');ind.id='ind';nav.prepend(ind);
  const BESAR=.42,DORONG=14; // seberapa besar ikon membesar, dan seberapa jauh (px) menu lain menyingkir
  const pg=x=>({x,v:0,t:x}),S=B.map(()=>pg(0)),D=B.map(()=>pg(0)),I=pg(0),W=pg(0);
@@ -339,8 +437,8 @@ const sidebar=(()=>{
  nav.addEventListener('pointercancel',()=>lepas(false));
  nav.addEventListener('click',e=>{if(batal){e.stopPropagation();batal=false}},true);
  new ResizeObserver(letak).observe(nav);document.fonts?.ready.then(letak);
- return id=>{
-  akt=B.findIndex(b=>b.dataset.p===id);const el=B[akt];
+ const pindah=id=>{
+  akt=Math.max(0,B.findIndex(b=>b.dataset.p===id));const el=B[akt];
   B.forEach(b=>b===el?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));
   if(!siap){siap=true;return letak()}
   if(!lebar.matches)nav.scrollTo({left:el.offsetLeft-(nav.clientWidth-el.offsetWidth)/2,behavior:diam.matches?'auto':'smooth'});
@@ -350,6 +448,11 @@ const sidebar=(()=>{
   }
   bangun();
  };
+ pindah.batasi=sembunyi=>{
+  semua.forEach(b=>b.hidden=sembunyi.includes(b.dataset.p));
+  B=semua.filter(b=>!b.hidden);N=B.length;akt=Math.max(0,B.findIndex(b=>b.classList.contains('on')));letak();
+ };
+ return pindah;
 })();
 function masukHalaman(){ // animasi isi halaman, hanya saat pindah menu atau login
  const s=document.querySelector('section.on');if(!s||diam.matches)return;
@@ -383,7 +486,7 @@ function render(){
  options('pick',db.peserta.map(p=>[p.id,`${p.id} - ${p.nama} (${p.kel})`]));
  overview();
 
- rows('tP',db.peserta.filter(p=>(p.nama+p.id).toLowerCase().includes($('qP').value.toLowerCase())&&(!$('gP').value||p.kel===$('gP').value)).map(p=>`<tr><td class="mono">${esc(p.id)}</td><td><b>${esc(p.nama)}</b></td><td>${esc(p.jk)}</td><td>${esc(p.kel)}</td><td>${esc(p.hp)}</td><td>${badge(p.status)}</td><td><button class="btn gray sm" onclick="editPeserta('${p.id}')">Edit</button> <button class="btn link sm" onclick="go('idc');$('pick').value='${p.id}';card()">ID Card</button> <button class="btn red sm" onclick="hapus('${p.id}')">Hapus</button></td></tr>`),7);
+ rows('tP',db.peserta.filter(p=>(p.nama+p.id).toLowerCase().includes($('qP').value.toLowerCase())&&(!$('gP').value||p.kel===$('gP').value)).map(p=>`<tr><td class="mono">${esc(p.id)}</td><td><b>${esc(p.nama)}</b></td><td>${esc(p.jk)}</td><td>${esc(p.kel)}</td><td>${esc(p.hp)}</td><td>${badge(p.status)}</td><td><button class="khusus btn gray sm" onclick="editPeserta('${p.id}')">Edit</button> <button class="btn link sm" onclick="go('idc');$('pick').value='${p.id}';card()">ID Card</button> <button class="khusus btn red sm" onclick="hapus('${p.id}')">Hapus</button></td></tr>`),7);
  rows('tS',db.sesi.map(s=>`<tr><td class="mono">${s.id}</td><td><b>${esc(s.nama)}</b></td><td>${esc(s.tgl)}</td><td>${esc(s.mulai)}</td><td style="color:#b45309"><b>${+s.tol} Menit</b></td><td>${esc(s.selesai)}</td><td>${badge(s.status)}</td><td><button class="btn gray sm" onclick="editSesi('${s.id}')">Edit Sesi</button></td></tr>`),8);
  rows('tL',[...db.log].reverse().filter(l=>(person(l.pid).nama+l.pid).toLowerCase().includes($('qL').value.toLowerCase())&&(!$('sL').value||l.status===$('sL').value)&&(!$('dL').value||l.tgl===$('dL').value)).map(l=>{const p=person(l.pid);return `<tr><td>${l.id}</td><td>${l.tgl} ${l.waktu}</td><td class="mono">${esc(l.pid)}</td><td><b>${esc(p.nama)}</b></td><td>${esc(p.kel)}</td><td>${badge(l.status)}</td><td>${esc(l.ket)}</td><td><button class="btn sm" onclick="editLog('${l.id}')">Ubah Status</button></td></tr>`}),8);
  rows('tR',report().map(l=>{const p=person(l.pid);return `<tr><td>${l.tgl} ${l.waktu}</td><td>${esc(l.pid)}</td><td>${esc(p.nama)}</td><td>${esc(p.kel)}</td><td>${badge(l.status)}</td><td>${esc(l.ket)}</td></tr>`}),6);
@@ -453,12 +556,13 @@ function scan(code){
  const fail=m=>{sinyal('gagal');$('valStat').textContent='Ditolak';$('valid').className='empty';$('valid').innerHTML=`<h3>⚠ ${esc(m)}</h3>${esc(code)}`};
  if(!p)return fail('QR tidak terdaftar');
  if(p.status!=='Aktif')return fail('Peserta tidak aktif');
- if(!s||s.status!=='Buka')return fail('Sesi sedang ditutup');
+ if(!s)return fail('Belum ada sesi. Buat sesi kegiatan dulu');
+ if(s.status!=='Buka')return fail('Sesi sedang ditutup');
  if(s.tgl!==today())return fail(`Sesi ini untuk tanggal ${tglIndo(s.tgl)}. Pilih sesi hari ini di bagian atas`);
  let l=db.log.find(x=>x.pid===p.id&&x.sesi===s.id), dup=!!l;
  if(!l){
   const waktu=new Date().toTimeString().slice(0,8);
-  l={id:nextId(db.log,'PRS-'+today().replace(/-/g,'')+'-'),sesi:s.id,tgl:today(),waktu,pid:p.id,...cekWaktu(s,waktu)};
+  l={id:idLog(),sesi:s.id,tgl:today(),waktu,pid:p.id,...cekWaktu(s,waktu)};
   db.log.push(l);save();render();
  }
  if(dup&&$('fIzin')?.dataset.log===l.id&&!$('fIzin').hidden)return;
@@ -649,10 +753,11 @@ function editLog(id){
  const l=db.log.find(x=>x.id===id);
  const f=[['status','Status','select',['Hadir','Terlambat','Izin','Sakit','Alpa']],['ket','Keterangan','text']];
  if(l)return modal('Ubah Status - '+esc(person(l.pid).nama),f,l,v=>Object.assign(l,v));
+ if(!$('sesi').value)return toast('Buat sesi kegiatan dulu');
  const sesi=$('sesi').value, free=db.peserta.filter(p=>!db.log.some(x=>x.pid===p.id&&x.sesi===sesi));
  if(!free.length)return toast('Semua peserta sudah tercatat di sesi ini');
  modal('Input Manual',[['pid','Peserta','select',free.map(p=>[p.id,p.nama])],...f],{status:'Izin'},
-  v=>db.log.push({id:nextId(db.log,'PRS-'+today().replace(/-/g,'')+'-'),sesi,tgl:today(),waktu:new Date().toTimeString().slice(0,8),...v}));
+  v=>db.log.push({id:idLog(),sesi,tgl:today(),waktu:new Date().toTimeString().slice(0,8),...v}));
 }
 
 /* ---------- ID card, laporan, pengaturan ---------- */
@@ -686,39 +791,51 @@ function saveSet(e){e.preventDefault();Object.assign(db.set,{mode:$('mode').valu
 ['qP','gP','qL','sL','dL','rS','rG','rD','sesi'].forEach(i=>$(i).addEventListener('input',render));
 setInterval(()=>$('clock').textContent=new Date().toTimeString().slice(0,8),1000);
 $('clock').textContent=new Date().toTimeString().slice(0,8);
-$('mode').value=db.set.mode;$('tpl').value=db.set.tpl;$('folder').value=db.set.folder;
+isiSet();
 go('overview');
 
 /* ---------- Login ---------- */
 $('lqr').innerHTML=ic(pages[1][4]);
 $('iu').insertAdjacentHTML('afterbegin',ic('M12 11a4 4 0 100-8 4 4 0 000 8M5 21a7 7 0 0114 0'));
 $('ip').insertAdjacentHTML('afterbegin',ic('M6 10h12v11H6zM8 10V7a4 4 0 018 0v3M12 14v3'));
-const online=!!(window.google&&google.script&&google.script.run);
 function masuk(u){
+ user=u;pertama=true;versi='';muatLokal();
+ const panitia=u.role.trim().toLowerCase()!=='admin';
+ document.body.classList.toggle('panitia',panitia);
+ sidebar.batasi(panitia?['kegiatan','set']:[]);
+ if(panitia&&['kegiatan','set'].includes(document.querySelector('section.on').id))go('overview');
+ cekLama();isiSet();render();sinkron();
  $('uname').textContent=u.nama;$('urole').textContent=u.role;$('av').textContent=(u.nama||'A')[0];
  $('login').hidden=true;$('pass').value='';masukHalaman();
  try{sessionStorage.setItem('gktUser',JSON.stringify(u))}catch(e){}
 }
-function logout(){
- stopCam();go('overview');
+function tampilLogin(pesan){
+ user=null;stopCam();
  try{sessionStorage.removeItem('gktUser')}catch(e){}
- $('login').hidden=false;$('lmsg').textContent='';
+ $('login').hidden=false;$('lmsg').textContent=pesan;
+}
+function logout(){
+ const n=beda(base,barisDb(db)).length;
+ if(n&&!confirm(`${n} data belum terkirim ke Google Sheets dan akan HILANG kalau keluar sekarang. Tetap keluar?`))return;
+ tampilLogin('');
+ db=kosong();base=barisDb(db);versi='';
+ try{['gktOps','gktBase'].forEach(k=>localStorage.removeItem(k))}catch(e){}
+ $('valid').className='empty';$('valid').innerHTML='<h3>Menunggu Pemindaian QR Code</h3>';$('valStat').textContent='Standby';
+ go('overview');
 }
 function hasil(r){
  $('lbtn').disabled=false;
- if(r.ok)masuk(r);else{$('lmsg').textContent=r.pesan;const k=document.querySelector('.lbox');k.classList.remove('salah');void k.offsetWidth;k.classList.add('salah')}
+ if(r.ok&&!r.token)r={ok:false,pesan:'Apps Script belum diperbarui. Deploy versi baru dulu.'};
+ if(r.ok)masuk({nama:r.nama,role:r.role,token:r.token});else{$('lmsg').textContent=r.pesan;const k=document.querySelector('.lbox');k.classList.remove('salah');void k.offsetWidth;k.classList.add('salah')}
 }
 $('loginForm').onsubmit=e=>{
  e.preventDefault();
  const u=$('user').value.trim(),p=$('pass').value;
  $('lbtn').disabled=true;$('lmsg').textContent='';
  const gagal=()=>hasil({ok:false,pesan:'Gagal menghubungi server.'});
- if(online)google.script.run.withSuccessHandler(hasil).withFailureHandler(gagal).login(u,p);
- else if(!API_URL.startsWith('https://'))hasil({ok:false,pesan:'API_URL belum diisi di index.html.'});
- else fetch(API_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({username:u,password:p})})
-   .then(r=>r.json()).then(hasil).catch(gagal);
+ api({aksi:'login',username:u,password:p}).then(hasil).catch(gagal);
 };
-try{const u=JSON.parse(sessionStorage.getItem('gktUser'));if(u)masuk(u)}catch(e){}
+try{const u=JSON.parse(sessionStorage.getItem('gktUser'));if(u?.token)masuk(u)}catch(e){}
 </script>
 </body>
 </html>
