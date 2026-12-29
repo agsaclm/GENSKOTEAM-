@@ -12,14 +12,19 @@
 body{font-family:'Plus Jakarta Sans',system-ui,sans-serif;background:#f8fafc;color:#1e293b;font-size:14px}
 button,input,select,textarea{font:inherit;color:inherit}
 button{cursor:pointer;border:0;background:none}
-aside{position:fixed;inset:0 auto 0 0;width:295px;background:#0b1120;color:#cbd5e1;display:flex;flex-direction:column;overflow:auto;z-index:5}
+aside{position:fixed;inset:0 auto 0 0;width:295px;background:#0b1120;color:#cbd5e1;display:flex;flex-direction:column;overflow:hidden auto;z-index:5}
 .brand{display:flex;gap:14px;align-items:center;padding:24px;border-bottom:1px solid #1e293b;color:#fff}
 .logo{width:50px;height:50px;border-radius:14px;background:#2563eb;color:#fff;display:grid;place-items:center;font-weight:800;font-size:20px;flex:none}
 .brand b{font-size:17px;display:block}.brand small{font-size:11.5px;font-weight:700;color:#cbd5e1}
-nav{padding:20px 14px}
-nav button{display:flex;gap:14px;align-items:center;width:100%;padding:15px 20px;border-radius:14px;font-weight:600;margin-bottom:8px;text-align:left}
-nav button:hover{background:#1e293b}
-nav button.on{background:#2563eb;color:#fff}
+nav{padding:20px 14px;position:relative;user-select:none;-webkit-user-select:none}
+nav button{display:flex;gap:14px;align-items:center;width:100%;padding:8px 12px;border-radius:14px;font-weight:600;margin-bottom:8px;text-align:left;position:relative}
+nav button:hover,nav button.on{color:#fff}
+nav button:focus-visible{outline:2px solid #93c5fd;outline-offset:2px}
+.bub{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;flex:none;background:#ffffff12;box-shadow:inset 0 0 0 1px #ffffff1a,inset 0 1px 0 #ffffff2e;transition:background .2s,color .2s}
+nav button.on .bub{background:#fff;color:#1d4ed8;box-shadow:0 4px 14px #0004}
+.lbl{transform-origin:left center}
+#ind{position:absolute;left:0;top:0;border-radius:14px;background:linear-gradient(120deg,#3b82f6,#2563eb 55%,#1d4ed8);box-shadow:0 8px 24px #2563eb66,inset 0 1px 0 #ffffff40;pointer-events:none}
+.riak{position:absolute;left:12px;top:50%;width:36px;height:36px;margin-top:-18px;border-radius:50%;border:2px solid #fff;pointer-events:none}
 svg.i{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
 .quote{margin:auto 18px 20px;padding:20px;border:1px solid #1e293b;border-radius:18px;text-align:center;font-size:13px;font-weight:700;color:#fff}
 .quote span{display:inline-grid;place-items:center;width:44px;height:44px;background:#3f3520;border-radius:12px;margin-bottom:10px;font-size:20px}
@@ -107,6 +112,22 @@ dialog::backdrop{background:#0b112099}
 #lmsg{color:#be123c;font-weight:600;min-height:20px}
 @media(max-width:900px){aside{position:static;width:100%}.quote{display:none}nav{display:flex;overflow:auto}nav button{width:auto;white-space:nowrap}main{margin:0}section,header{padding:18px}.two,.grid3{grid-template-columns:1fr}}
 @media print{#login,aside,header,.noprint,#toast{display:none!important}main{margin:0}section{padding:0}.card{border:0;box-shadow:none}}
+/* ---------- Animasi ---------- */
+@keyframes naik{from{opacity:0;transform:translateY(18px)}}
+@keyframes tumbuh{from{height:0}}
+@keyframes mekar{from{opacity:0;transform:rotate(-120deg) scale(.7)}}
+@keyframes getar{20%,60%{transform:translateX(-8px)}40%,80%{transform:translateX(8px)}}
+section.baru .card,section.baru .stat{animation:naik .5s cubic-bezier(.2,.9,.3,1) backwards}
+section.baru .stat:nth-child(2),section.baru .grid3>.card:nth-child(2){animation-delay:.07s}
+section.baru .stat:nth-child(3),section.baru .grid3>.card:nth-child(3){animation-delay:.14s}
+section.baru .stat:nth-child(4){animation-delay:.21s}section.baru .stat:nth-child(n+5){animation-delay:.28s}
+section.baru .grp span{animation:tumbuh .7s .2s cubic-bezier(.2,.9,.3,1) backwards}
+section.baru .donut{animation:mekar .8s .1s cubic-bezier(.2,.9,.3,1) backwards}
+.lbox{animation:naik .6s cubic-bezier(.2,.9,.3,1)}.lbox.salah{animation:getar .4s}
+#toast,dialog[open]{animation:naik .3s cubic-bezier(.2,.9,.3,1)}
+.btn{transition:transform .15s,filter .15s}.btn:hover{filter:brightness(1.06)}.btn:active{transform:scale(.96)}
+@media(max-width:900px){nav button{margin-bottom:0;padding-right:18px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
@@ -254,7 +275,91 @@ const pages=[
 ['idc','Cetak ID Card','Cetak ID Card','Generator Kartu Identitas Ber-QR Code 8.5 x 5.4 cm','M3 5h18v14H3zM8 12a2 2 0 100-4 2 2 0 000 4M5 16a3 3 0 016 0M14 10h4M14 14h4'],
 ['rekap','Rekap & Laporan','Rekap Laporan','Unduh Rekapitulasi Presensi','M5 3h10l4 4v14H5zM9 17v-3M12 17v-6M15 17v-4'],
 ['set','Pengaturan & WA','Pengaturan','Integrasi WhatsApp Gateway & Konfigurasi','M12 15a3 3 0 100-6 3 3 0 000 6M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2']];
-$('nav').innerHTML=pages.map(p=>`<button data-p="${p[0]}" onclick="go('${p[0]}')">${ic(p[4])}${p[1]}</button>`).join('');
+$('nav').innerHTML=pages.map(p=>`<button data-p="${p[0]}" onclick="go('${p[0]}')"><span class="bub">${ic(p[4])}</span><span class="lbl">${p[1]}</span></button>`).join('');
+/* ---------- Animasi sidebar: ikon membesar saat digeser, indikator meluncur saat diklik/ditarik ---------- */
+const diam=matchMedia('(prefers-reduced-motion:reduce)');
+const sidebar=(()=>{
+ const nav=$('nav'),lebar=matchMedia('(min-width:901px)'),B=[...nav.querySelectorAll('button')],N=B.length;
+ const ind=document.createElement('div');ind.id='ind';nav.prepend(ind);
+ const BESAR=.42,DORONG=14; // seberapa besar ikon membesar, dan seberapa jauh (px) menu lain menyingkir
+ const pg=x=>({x,v:0,t:x}),S=B.map(()=>pg(0)),D=B.map(()=>pg(0)),I=pg(0),W=pg(0);
+ let akt=0,ptr=null,tarik=false,turun=null,batal=false,raf=0,lalu=0,siap=false;
+ const tengah=i=>B[i].offsetTop+B[i].offsetHeight/2;
+ const dekat=y=>B.reduce((a,_,i)=>Math.abs(tengah(i)-y)<Math.abs(tengah(a)-y)?i:a,0);
+ function pegas(o,k,d,dt){
+  if(diam.matches){o.x=o.t;o.v=0;return 0}
+  o.v+=((o.t-o.x)*k-o.v*d)*dt;o.x+=o.v*dt;return Math.abs(o.v)+Math.abs(o.t-o.x)*10;
+ }
+ function target(){
+  const v=lebar.matches,st=N>1?tengah(1)-tengah(0):60;
+  const s=B.map((_,i)=>{if(!v||ptr===null)return 0;const d=Math.abs(ptr-tengah(i))/(st*2.2);return d<1?Math.cos(d*Math.PI/2)**2:0});
+  let e=0;const c=[],E=[0];s.forEach((k,i)=>{c[i]=e+k*DORONG/2;e+=k*DORONG;E.push(e)});
+  let off=0;
+  if(v&&ptr!==null){const q=Math.max(0,Math.min(N-.001,(ptr-tengah(0))/st+.5)),k=Math.floor(q);off=-(E[k]+(q-k)*(E[k+1]-E[k]))}
+  B.forEach((_,i)=>{S[i].t=s[i];D[i].t=off+c[i]});
+ }
+ function gambar(now){
+  const v=lebar.matches,dt=Math.min(.032,(now-lalu)/1000||.016)/2;lalu=now;let e=0;target();
+  const h=tarik?dekat(ptr):akt,b=B[h];
+  for(let n=0;n<2;n++){
+   e=0;for(let i=0;i<N;i++)e+=pegas(S[i],420,30,dt)*30+pegas(D[i],420,36,dt);
+   I.t=v?(tarik?Math.max(tengah(0),Math.min(tengah(N-1),ptr)):tengah(h)+D[h].x):b.offsetLeft;W.t=b.offsetWidth;
+   e+=pegas(I,300,25,dt)+pegas(W,300,30,dt);
+  }
+  B.forEach((el,i)=>{
+   el.style.transform=v?`translateY(${D[i].x}px)`:'';
+   el.children[0].style.transform=`scale(${1+S[i].x*BESAR})`;
+   el.children[1].style.transform=`translateX(${S[i].x*10}px) scale(${1+S[i].x*.08})`;
+   if(tarik)el.classList.toggle('on',i===h);
+  });
+  const mulur=Math.min(.35,Math.abs(I.v)/3000),H=b.offsetHeight;
+  ind.style.width=W.x+'px';ind.style.height=H+'px';
+  ind.style.transform=v?`translate(${b.offsetLeft}px,${I.x-H/2}px) scale(${1-mulur*.2},${1+mulur+S[h].x*.12})`
+   :`translate(${I.x}px,${b.offsetTop}px) scale(${1+mulur*.3},${1-mulur*.3})`;
+  raf=e>.6?requestAnimationFrame(gambar):0;
+ }
+ const bangun=()=>{if(!raf){lalu=performance.now();raf=requestAnimationFrame(gambar)}};
+ const letak=()=>{I.x=lebar.matches?tengah(akt):B[akt].offsetLeft;W.x=B[akt].offsetWidth;I.v=W.v=0;bangun()};
+ const posisi=e=>e.clientY-nav.getBoundingClientRect().top;
+ nav.addEventListener('pointermove',e=>{
+  if(e.pointerType==='touch'||!lebar.matches)return;
+  ptr=posisi(e);
+  if(turun!==null&&!tarik&&Math.abs(ptr-turun)>8){tarik=true;nav.setPointerCapture(e.pointerId)}
+  bangun();
+ });
+ nav.addEventListener('pointerdown',e=>{batal=false;if(e.pointerType!=='touch'&&!e.button&&lebar.matches)turun=posisi(e)});
+ nav.addEventListener('pointerleave',()=>{if(!tarik){ptr=turun=null;bangun()}});
+ const lepas=pilih=>{
+  turun=null;if(!tarik)return;
+  const i=dekat(ptr);tarik=false;batal=true;setTimeout(()=>batal=false);
+  if(pilih)go(B[i].dataset.p);else B.forEach((el,j)=>el.classList.toggle('on',j===akt));
+  bangun();
+ };
+ nav.addEventListener('pointerup',()=>lepas(true));
+ nav.addEventListener('pointercancel',()=>lepas(false));
+ nav.addEventListener('click',e=>{if(batal){e.stopPropagation();batal=false}},true);
+ new ResizeObserver(letak).observe(nav);document.fonts?.ready.then(letak);
+ return id=>{
+  akt=B.findIndex(b=>b.dataset.p===id);const el=B[akt];
+  B.forEach(b=>b===el?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));
+  if(!siap){siap=true;return letak()}
+  if(!lebar.matches)nav.scrollTo({left:el.offsetLeft-(nav.clientWidth-el.offsetWidth)/2,behavior:diam.matches?'auto':'smooth'});
+  if(!diam.matches){
+   S[akt].v-=6;const w=document.createElement('i');w.className='riak';el.append(w);
+   w.animate([{transform:'scale(1)',opacity:.8},{transform:'scale(2.2)',opacity:0}],{duration:520,easing:'ease-out'}).onfinish=()=>w.remove();
+  }
+  bangun();
+ };
+})();
+function masukHalaman(){ // animasi isi halaman, hanya saat pindah menu atau login
+ const s=document.querySelector('section.on');if(!s||diam.matches)return;
+ s.classList.remove('baru');void s.offsetWidth;s.classList.add('baru');
+ clearTimeout(masukHalaman.t);masukHalaman.t=setTimeout(()=>s.classList.remove('baru'),1200);
+ s.querySelectorAll('.stat b').forEach(b=>{
+  const n=+b.textContent,t0=performance.now();if(!n)return;
+  const f=t=>{const k=Math.max(0,Math.min(1,(t-t0)/800));b.textContent=Math.round(n*(1-(1-k)**3));if(k<1&&b.isConnected)requestAnimationFrame(f)};f(t0);
+ });
+}
 function go(id){
  const p=pages.find(x=>x[0]===id);
  document.querySelectorAll('section').forEach(s=>s.classList.toggle('on',s.id===id));
@@ -262,6 +367,7 @@ function go(id){
  $('title').textContent=p[2];$('subtitle').textContent=p[3];
  if(id!=='scan')stopCam();
  render();
+ sidebar(id);masukHalaman();
 }
 
 function options(el,list,all){
@@ -567,7 +673,7 @@ $('ip').insertAdjacentHTML('afterbegin',ic('M6 10h12v11H6zM8 10V7a4 4 0 018 0v3M
 const online=!!(window.google&&google.script&&google.script.run);
 function masuk(u){
  $('uname').textContent=u.nama;$('urole').textContent=u.role;$('av').textContent=(u.nama||'A')[0];
- $('login').hidden=true;$('pass').value='';
+ $('login').hidden=true;$('pass').value='';masukHalaman();
  try{sessionStorage.setItem('gktUser',JSON.stringify(u))}catch(e){}
 }
 function logout(){
@@ -577,7 +683,7 @@ function logout(){
 }
 function hasil(r){
  $('lbtn').disabled=false;
- if(r.ok)masuk(r);else $('lmsg').textContent=r.pesan;
+ if(r.ok)masuk(r);else{$('lmsg').textContent=r.pesan;const k=document.querySelector('.lbox');k.classList.remove('salah');void k.offsetWidth;k.classList.add('salah')}
 }
 $('loginForm').onsubmit=e=>{
  e.preventDefault();
