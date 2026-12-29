@@ -76,7 +76,7 @@ h3{font-size:17px}
 .Hadir,.Aktif,.Buka,.Live{background:#d1fae5;color:#047857}.Terlambat{background:#fef3c7;color:#b45309}
 .Izin,.Sakit{background:#f3e8ff;color:#7e22ce}
 .btn{display:inline-flex;gap:8px;align-items:center;justify-content:center;background:#2563eb;color:#fff;border-radius:12px;padding:12px 24px;font-weight:700}
-.btn.dark{background:#0b1120}.btn.green{background:#059669}.btn.gray{background:#f1f5f9;color:#334155}
+.btn:disabled{opacity:.5;cursor:default}.btn.dark{background:#0b1120}.btn.green{background:#059669}.btn.gray{background:#f1f5f9;color:#334155}
 .sm{padding:7px 13px;font-size:12px;border-radius:9px}
 .red{background:#fff1f2;color:#be123c}.link{background:none;color:#1d4ed8}
 .field{width:100%;padding:12px 16px;border:1px solid #e2e8f0;background:#f8fafc;border-radius:12px}
@@ -207,7 +207,7 @@ section.baru .donut{animation:mekar .8s .1s cubic-bezier(.2,.9,.3,1) backwards}
 
 <section id="log"><div class="card">
   <div class="head"><div class="filters"><input class="field" id="qL" placeholder="Cari Nama / ID Peserta..."><select class="field" id="sL"><option value="">Semua Status</option><option>Hadir</option><option>Terlambat</option><option>Izin</option><option>Sakit</option><option>Alpa</option></select><input class="field" type="date" id="dL"></div>
-  <div class="filters"><button class="btn gray" onclick="editLog()">＋ Input Manual</button><button class="btn gray" onclick="render()">⟳ Muat Ulang</button></div></div>
+  <div class="filters"><button class="khusus btn red" id="hpsLog" onclick="hapusSemuaLog()">Hapus Semua</button><button class="btn gray" onclick="editLog()">＋ Input Manual</button><button class="btn gray" onclick="render()">⟳ Muat Ulang</button></div></div>
   <div class="tbl"><table><thead><tr><th>ID Log</th><th>Tanggal &amp; Jam</th><th>ID Peserta</th><th>Nama Lengkap</th><th>Kelompok</th><th>Status</th><th>Keterangan</th><th>Ubah Status</th></tr></thead><tbody id="tL"></tbody></table></div>
 </div></section>
 
@@ -494,7 +494,8 @@ function render(){
 
  rows('tP',db.peserta.filter(p=>(p.nama+p.id).toLowerCase().includes($('qP').value.toLowerCase())&&(!$('gP').value||p.kel===$('gP').value)).map(p=>`<tr><td class="mono">${esc(p.id)}</td><td><b>${esc(p.nama)}</b></td><td>${esc(p.jk)}</td><td>${esc(p.kel)}</td><td>${esc(p.hp)}</td><td>${badge(p.status)}</td><td><button class="khusus btn gray sm" onclick="editPeserta('${p.id}')">Edit</button> <button class="btn link sm" onclick="go('idc');$('pick').value='${p.id}';card()">ID Card</button> <button class="khusus btn red sm" onclick="hapus('${p.id}')">Hapus</button></td></tr>`),7);
  rows('tS',db.sesi.map(s=>`<tr><td class="mono">${s.id}</td><td><b>${esc(s.nama)}</b></td><td>${esc(s.tgl)}</td><td>${esc(s.mulai)}</td><td style="color:#b45309"><b>${+s.tol} Menit</b></td><td>${esc(s.selesai)}</td><td>${badge(s.status)}</td><td><button class="btn gray sm" onclick="editSesi('${s.id}')">Edit Sesi</button> <button class="btn red sm" onclick="hapusSesi('${s.id}')">Hapus</button></td></tr>`),8);
- rows('tL',[...db.log].reverse().filter(l=>(person(l.pid).nama+l.pid).toLowerCase().includes($('qL').value.toLowerCase())&&(!$('sL').value||l.status===$('sL').value)&&(!$('dL').value||l.tgl===$('dL').value)).map(l=>{const p=person(l.pid);return `<tr><td>${l.id}</td><td>${l.tgl} ${l.waktu}</td><td class="mono">${esc(l.pid)}</td><td><b>${esc(p.nama)}</b></td><td>${esc(p.kel)}</td><td>${badge(l.status)}</td><td>${esc(l.ket)}</td><td><button class="btn sm" onclick="editLog('${l.id}')">Ubah Status</button> <button class="khusus btn red sm" onclick="hapusLog('${l.id}')">Hapus</button></td></tr>`}),8);
+ const tampil=logTampil();$('hpsLog').textContent=`Hapus Semua (${tampil.length})`;$('hpsLog').disabled=!tampil.length;
+ rows('tL',tampil.map(l=>{const p=person(l.pid);return `<tr><td>${l.id}</td><td>${l.tgl} ${l.waktu}</td><td class="mono">${esc(l.pid)}</td><td><b>${esc(p.nama)}</b></td><td>${esc(p.kel)}</td><td>${badge(l.status)}</td><td>${esc(l.ket)}</td><td><button class="btn sm" onclick="editLog('${l.id}')">Ubah Status</button> <button class="khusus btn red sm" onclick="hapusLog('${l.id}')">Hapus</button></td></tr>`}),8);
  rows('tR',report().map(l=>{const p=person(l.pid);return `<tr><td>${l.tgl} ${l.waktu}</td><td>${esc(l.pid)}</td><td>${esc(p.nama)}</td><td>${esc(p.kel)}</td><td>${badge(l.status)}</td><td>${esc(l.ket)}</td></tr>`}),6);
  card();
 }
@@ -772,6 +773,15 @@ function hapusSesi(id){
  const n=db.log.filter(l=>l.sesi===id).length;
  if(!confirm(`Hapus sesi "${s.nama}" (${tglIndo(s.tgl)})?`+(n?`\n\n${n} data presensi di sesi ini juga ikut TERHAPUS dan tidak bisa dikembalikan.`:'')))return;
  db.sesi=db.sesi.filter(x=>x.id!==id);db.log=db.log.filter(l=>l.sesi!==id);save();render();toast('Sesi dihapus');
+}
+const logTampil=()=>[...db.log].reverse().filter(l=>(person(l.pid).nama+l.pid).toLowerCase().includes($('qL').value.toLowerCase())&&(!$('sL').value||l.status===$('sL').value)&&(!$('dL').value||l.tgl===$('dL').value));
+function hapusSemuaLog(){ // hanya yang tampil sesuai filter
+ const hapus=new Set(logTampil().map(l=>l.id)),n=hapus.size;if(!n)return;
+ const saring=$('qL').value||$('sL').value||$('dL').value;
+ const j=prompt(`${n} data presensi ${saring?'yang sesuai filter':'(SEMUA sesi dan tanggal)'} akan dihapus dari Google Sheets dan semua perangkat.\n\nSebaiknya unduh laporan Excel dulu. Ketik HAPUS untuk melanjutkan:`);
+ if(j===null)return;
+ if(j.trim().toUpperCase()!=='HAPUS')return toast('Dibatalkan, tidak ada data yang dihapus');
+ db.log=db.log.filter(l=>!hapus.has(l.id));save();render();toast(`${n} data presensi dihapus`);
 }
 function hapusLog(id){
  const l=db.log.find(x=>x.id===id);
