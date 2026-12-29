@@ -426,13 +426,35 @@ function cekWaktu(s,waktu){
  const mnt=t=>{const [h,m]=t.split(':').map(Number);return h*60+m}, late=mnt(waktu)-mnt(s.mulai)-s.tol;
  return late>0?{status:'Terlambat',ket:`Terlambat ${late} menit`}:{status:'Hadir',ket:'Tepat Waktu'};
 }
+const tglIndo=t=>new Date(t+'T00:00').toLocaleDateString('id-ID',{day:'numeric',month:'long',year:'numeric'});
+/* Bunyi & getar hasil scan. Nada: [frekuensi Hz, mulai detik, lama detik] */
+let audio=null;
+const siapAudio=()=>{try{audio??=new (window.AudioContext||window.webkitAudioContext)();if(audio.state!=='running')audio.resume()}catch(e){}};
+['pointerup','keydown'].forEach(n=>document.addEventListener(n,siapAudio)); // browser baru mengizinkan suara setelah ada ketukan
+const SINYAL={
+ berhasil:{nada:[[880,0,.12],[1320,.13,.2]],getar:120},
+ sudah:{nada:[[660,0,.12],[660,.2,.12]],getar:[80,80,80]},
+ gagal:{nada:[[220,0,.5]],getar:400}
+};
+function sinyal(j){
+ const {nada,getar}=SINYAL[j];
+ try{navigator.vibrate?.(getar)}catch(e){}
+ siapAudio();if(!audio)return;
+ for(const [f,m,d] of nada){
+  const o=audio.createOscillator(),g=audio.createGain(),t=audio.currentTime+m;
+  o.type=j==='gagal'?'square':'sine';o.frequency.value=f;
+  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(j==='gagal'?.2:.5,t+.01);g.gain.setValueAtTime(j==='gagal'?.2:.5,t+d-.03);g.gain.linearRampToValueAtTime(0,t+d);
+  o.connect(g).connect(audio.destination);o.start(t);o.stop(t+d);
+ }
+}
 function scan(code){
  code=code.trim().toUpperCase();if(!code)return;
  const p=db.peserta.find(x=>x.id===code), s=db.sesi.find(x=>x.id===$('sesi').value);
- const fail=m=>{$('valStat').textContent='Ditolak';$('valid').className='empty';$('valid').innerHTML=`<h3>⚠ ${esc(m)}</h3>${esc(code)}`};
+ const fail=m=>{sinyal('gagal');$('valStat').textContent='Ditolak';$('valid').className='empty';$('valid').innerHTML=`<h3>⚠ ${esc(m)}</h3>${esc(code)}`};
  if(!p)return fail('QR tidak terdaftar');
  if(p.status!=='Aktif')return fail('Peserta tidak aktif');
  if(!s||s.status!=='Buka')return fail('Sesi sedang ditutup');
+ if(s.tgl!==today())return fail(`Sesi ini untuk tanggal ${tglIndo(s.tgl)}. Pilih sesi hari ini di bagian atas`);
  let l=db.log.find(x=>x.pid===p.id&&x.sesi===s.id), dup=!!l;
  if(!l){
   const waktu=new Date().toTimeString().slice(0,8);
@@ -440,6 +462,7 @@ function scan(code){
   db.log.push(l);save();render();
  }
  if(dup&&$('fIzin')?.dataset.log===l.id&&!$('fIzin').hidden)return;
+ sinyal(dup?'sudah':'berhasil');
  $('valStat').textContent=dup?'Sudah Absen':'Berhasil';
  kartuValid(l);
 }
