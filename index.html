@@ -111,6 +111,8 @@ dialog::backdrop{background:#0b112099}
 #loginForm label{text-transform:uppercase;color:#475569;letter-spacing:.5px}
 #loginForm .field{padding:16px 16px 16px 54px;font-size:16px}
 .inp{position:relative}.inp svg{position:absolute;left:19px;top:50%;transform:translateY(-50%);color:#94a3b8}
+#lbtn:disabled{opacity:.85;cursor:wait}#lbtn:disabled:after{content:"";width:18px;height:18px;border-radius:50%;border:3px solid #ffffff66;border-top-color:#fff;animation:putar .8s linear infinite}
+@keyframes putar{to{transform:rotate(1turn)}}
 #lmsg{color:#be123c;font-weight:600;min-height:20px}
 @media(max-width:900px){aside{position:static;width:100%}.quote{display:none}nav{display:flex;overflow:auto}nav button{width:auto;white-space:nowrap}main{margin:0}section,header{padding:18px}.two,.grid3{grid-template-columns:1fr}}
 @media print{#login,aside,header,.noprint,#toast{display:none!important}main{margin:0}section{padding:0}.card{border:0;box-shadow:none}}
@@ -137,13 +139,13 @@ section.baru .donut{animation:mekar .8s .1s cubic-bezier(.2,.9,.3,1) backwards}
   <div class="lbox">
     <div class="ltop"><i id="lqr"></i><h2>GENSKOTEAM</h2><p>SISTEM PRESENSI &amp; QR CODE</p></div>
     <form id="loginForm">
-      <label for="user">Username / ID Peserta</label>
+      <label for="user">Username</label>
       <div class="inp" id="iu"><input class="field" id="user" placeholder="Contoh: Admin1" autocomplete="username" required></div>
       <label for="pass">Password</label>
       <div class="inp" id="ip"><input class="field" id="pass" type="password" placeholder="Masukkan password" autocomplete="current-password" required></div>
       <div style="display:flex;justify-content:space-between;gap:10px;margin:18px 0 14px">
         <span id="lmsg" role="alert"></span>
-        <button type="button" class="btn link" style="padding:0;white-space:nowrap" onclick="$('lmsg').textContent='Hubungi pengelola Google Sheets untuk reset password.'">Lupa Password?</button>
+        <button type="button" class="btn link" style="padding:0;white-space:nowrap" onclick="$('lmsg').textContent='Hubungi Admin untuk mengganti password.'">Lupa Password?</button>
       </div>
       <button class="btn" id="lbtn" style="width:100%;padding:18px;font-size:19px">Masuk ke Dashboard →</button>
     </form>
@@ -170,7 +172,7 @@ section.baru .donut{animation:mekar .8s .1s cubic-bezier(.2,.9,.3,1) backwards}
   <div class="grid3">
     <div class="card"><div class="head"><h3>HASIL REKAP KEHADIRAN</h3><span class="badge">Persentase</span></div>
       <div class="donut" id="donut"><div><b id="total"></b><small>TOTAL DATA</small></div></div>
-      <div class="legend"><span><i class="dot" style="background:#10b981"></i>Hadir Tepat</span><span><i class="dot" style="background:#f59e0b"></i>Terlambat</span><span><i class="dot" style="background:#8b5cf6"></i>Izin / Sakit</span><span><i class="dot" style="background:#ef4444"></i>Belum Hadir</span></div></div>
+      <div class="legend"><span><i class="dot" style="background:#10b981"></i>Hadir Tepat</span><span><i class="dot" style="background:#f59e0b"></i>Terlambat</span><span><i class="dot" style="background:#8b5cf6"></i>Izin / Sakit</span><span><i class="dot" style="background:#ef4444"></i>Belum / Alpa</span></div></div>
     <div class="card"><div class="head"><h3>KEHADIRAN PER KELOMPOK</h3><b style="color:#2563eb">Target Tim</b></div>
       <div class="bars" id="bars"></div>
       <div class="geser" id="geser" hidden><button type="button" aria-label="Geser ke kiri" onclick="geserBar(-1)">‹</button><input type="range" id="gsl" min="0" value="0" aria-label="Geser diagram kelompok"><button type="button" aria-label="Geser ke kanan" onclick="geserBar(1)">›</button></div>
@@ -230,12 +232,9 @@ section.baru .donut{animation:mekar .8s .1s cubic-bezier(.2,.9,.3,1) backwards}
 </div><div class="card">
   <h3>Konfigurasi Sistem &amp; Notifikasi WhatsApp</h3><p class="sub">Atur pesan yang dikirimkan ke orang tua / peserta saat presensi berhasil</p>
   <form style="max-width:840px" onsubmit="saveSet(event)">
-    <label>Mode Notifikasi WhatsApp:</label><select class="field" id="mode"><option value="direct">DIRECT ONLY (Tombol 1-Klik wa.me Gratis Selamanya)</option><option value="off">Nonaktif</option><option value="api">API Gateway (perlu backend)</option></select>
-    <label>API Token WhatsApp Gateway (Fonnte / Wablas):</label><input class="field" id="token" type="password" placeholder="Masukkan token API di backend Apps Script" disabled>
-    <small class="sub">Token sebaiknya disimpan di Apps Script (Script Properties), bukan di HTML.</small>
+    <label>Mode Notifikasi WhatsApp:</label><select class="field" id="mode"><option value="direct">DIRECT ONLY (Tombol 1-Klik wa.me Gratis Selamanya)</option><option value="off">Nonaktif</option></select>
     <label>Template Pesan WhatsApp:</label><textarea class="field" id="tpl" rows="4"></textarea>
     <small class="sub">Variabel: {NAMA}, {SESI}, {TANGGAL}, {WAKTU}, {STATUS}, {KET}</small>
-    <label>ID Folder Google Drive (Untuk Arsip Laporan):</label><input class="field" id="folder" placeholder="Contoh: 1AbCdEfGhIjKlMnOpQrStUvWxYz">
     <button class="btn" style="margin-top:20px">Simpan Konfigurasi</button>
   </form>
 </div></section>
@@ -303,6 +302,12 @@ function api(isi){
  if(online)return new Promise((ok,no)=>google.script.run.withSuccessHandler(ok).withFailureHandler(no).api(isi));
  return fetch(API_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(isi),signal:AbortSignal.timeout?.(45000)}).then(r=>r.json());
 }
+function datangTelatTerkirim(ops){ // scan saat offline mengalahkan Alpa yang sudah dibuat ketika sesi ditutup
+ for(const o of ops)if(o.baru&&o.t==='log'&&o.d.status!=='Alpa'){
+  const l=db.log.find(l=>l.sesi===o.d.sesi&&l.pid===o.d.pid);
+  if(l&&l.id!==o.id&&l.status==='Alpa'){const {tgl,waktu,status,ket}=o.d;Object.assign(l,{tgl,waktu,status,ket})}
+ }
+}
 async function sinkron(){
  if(!user)return;
  if(jalan){ulang=true;return}
@@ -311,13 +316,13 @@ async function sinkron(){
  if(ops.length)statusSink('sibuk',`Menyimpan ${ops.length} data…`);else if(pertama)statusSink('sibuk','Memuat data…');
  let gagal='';
  try{
-  const r=await api(ops.length?{aksi:'simpan',token:siapa.token,ops}:{aksi:'ambil',token:siapa.token,versi});
+  const r=await api(ops.length?{aksi:'simpan',token:siapa.token,ops:ops.flatMap(o=>o.t==='set'?[{...o,baru:1},{t:o.t,id:o.id,d:o.d}]:[o])}:{aksi:'ambil',token:siapa.token,versi});
   if(user!==siapa)return;
   if(!r.ok){
    gagal=r.pesan||'Server bermasalah';
    if(r.kode==='login'){simpanLokal();tampilLogin(gagal);return}
   }else{
-   if(r.data){const sela=beda(kirim,barisDb(db));base=r.data;terapkan(base,sela);simpanLokal();isiSet()}
+   if(r.data){const sela=beda(kirim,barisDb(db));base=r.data;terapkan(base,sela);datangTelatTerkirim(ops);simpanLokal();isiSet()}
    versi=r.versi;
    if(r.data||pertama){if(pertama)pilihSesiHariIni();pertama=false;render()}
    if(r.tolak)toast(r.tolak.join(' '));
@@ -333,13 +338,14 @@ async function sinkron(){
 setInterval(()=>{if(!document.hidden)sinkron()},10000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)sinkron()});
 window.addEventListener('online',()=>sinkron());
+const lewat=s=>s.selesai>s.mulai&&new Date().toTimeString().slice(0,5)>s.selesai; // sesi yang melewati tengah malam tidak dibatasi
 function pilihSesiHariIni(){
  options('sesi',db.sesi.map(s=>[s.id,s.nama]));
- const s=db.sesi.find(s=>s.tgl===today()&&s.status==='Buka');if(s)$('sesi').value=s.id;
+ const buka=db.sesi.filter(s=>s.tgl===today()&&s.status==='Buka'),s=buka.find(s=>!lewat(s))||buka[0];if(s)$('sesi').value=s.id;
 }
 function isiSet(){ // jangan timpa form pengaturan yang sedang diketik
  if($('set').contains(document.activeElement))return;
- $('mode').value=db.set.mode;$('tpl').value=db.set.tpl;$('folder').value=db.set.folder;
+ $('mode').value=db.set.mode==='direct'?'direct':'off';$('tpl').value=db.set.tpl;
 }
 /* Memindahkan data versi lama (tersimpan di browser ini) ke Google Sheets */
 function dataLama(){try{return localStorage.getItem('gktPindah')?null:JSON.parse(localStorage.getItem('gkt'))}catch(e){return null}}
@@ -371,7 +377,7 @@ const pages=[
 ['log','Log & Override','Log & Manual Override','Riwayat Transaksi Kehadiran & Perubahan Status','M8 4H5v17h14V4h-3M9 2h6v4H9zM8 13l3 3 5-6'],
 ['idc','Cetak ID Card','Cetak ID Card','Generator Kartu Identitas Ber-QR Code 8.5 x 5.4 cm','M3 5h18v14H3zM8 12a2 2 0 100-4 2 2 0 000 4M5 16a3 3 0 016 0M14 10h4M14 14h4'],
 ['rekap','Rekap & Laporan','Rekap Laporan','Unduh Rekapitulasi Presensi','M5 3h10l4 4v14H5zM9 17v-3M12 17v-6M15 17v-4'],
-['set','Pengaturan & WA','Pengaturan','Integrasi WhatsApp Gateway & Konfigurasi','M12 15a3 3 0 100-6 3 3 0 000 6M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2']];
+['set','Pengaturan & WA','Pengaturan','Notifikasi WhatsApp & Konfigurasi','M12 15a3 3 0 100-6 3 3 0 000 6M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2']];
 $('nav').innerHTML=pages.map(p=>`<button data-p="${p[0]}" onclick="go('${p[0]}')"><span class="bub">${ic(p[4])}</span><span class="lbl">${p[1]}</span></button>`).join('');
 /* ---------- Animasi sidebar: ikon membesar saat digeser, indikator meluncur saat diklik/ditarik ---------- */
 const diam=matchMedia('(prefers-reduced-motion:reduce)');
@@ -487,8 +493,8 @@ function render(){
  overview();
 
  rows('tP',db.peserta.filter(p=>(p.nama+p.id).toLowerCase().includes($('qP').value.toLowerCase())&&(!$('gP').value||p.kel===$('gP').value)).map(p=>`<tr><td class="mono">${esc(p.id)}</td><td><b>${esc(p.nama)}</b></td><td>${esc(p.jk)}</td><td>${esc(p.kel)}</td><td>${esc(p.hp)}</td><td>${badge(p.status)}</td><td><button class="khusus btn gray sm" onclick="editPeserta('${p.id}')">Edit</button> <button class="btn link sm" onclick="go('idc');$('pick').value='${p.id}';card()">ID Card</button> <button class="khusus btn red sm" onclick="hapus('${p.id}')">Hapus</button></td></tr>`),7);
- rows('tS',db.sesi.map(s=>`<tr><td class="mono">${s.id}</td><td><b>${esc(s.nama)}</b></td><td>${esc(s.tgl)}</td><td>${esc(s.mulai)}</td><td style="color:#b45309"><b>${+s.tol} Menit</b></td><td>${esc(s.selesai)}</td><td>${badge(s.status)}</td><td><button class="btn gray sm" onclick="editSesi('${s.id}')">Edit Sesi</button></td></tr>`),8);
- rows('tL',[...db.log].reverse().filter(l=>(person(l.pid).nama+l.pid).toLowerCase().includes($('qL').value.toLowerCase())&&(!$('sL').value||l.status===$('sL').value)&&(!$('dL').value||l.tgl===$('dL').value)).map(l=>{const p=person(l.pid);return `<tr><td>${l.id}</td><td>${l.tgl} ${l.waktu}</td><td class="mono">${esc(l.pid)}</td><td><b>${esc(p.nama)}</b></td><td>${esc(p.kel)}</td><td>${badge(l.status)}</td><td>${esc(l.ket)}</td><td><button class="btn sm" onclick="editLog('${l.id}')">Ubah Status</button></td></tr>`}),8);
+ rows('tS',db.sesi.map(s=>`<tr><td class="mono">${s.id}</td><td><b>${esc(s.nama)}</b></td><td>${esc(s.tgl)}</td><td>${esc(s.mulai)}</td><td style="color:#b45309"><b>${+s.tol} Menit</b></td><td>${esc(s.selesai)}</td><td>${badge(s.status)}</td><td><button class="btn gray sm" onclick="editSesi('${s.id}')">Edit Sesi</button> <button class="btn red sm" onclick="hapusSesi('${s.id}')">Hapus</button></td></tr>`),8);
+ rows('tL',[...db.log].reverse().filter(l=>(person(l.pid).nama+l.pid).toLowerCase().includes($('qL').value.toLowerCase())&&(!$('sL').value||l.status===$('sL').value)&&(!$('dL').value||l.tgl===$('dL').value)).map(l=>{const p=person(l.pid);return `<tr><td>${l.id}</td><td>${l.tgl} ${l.waktu}</td><td class="mono">${esc(l.pid)}</td><td><b>${esc(p.nama)}</b></td><td>${esc(p.kel)}</td><td>${badge(l.status)}</td><td>${esc(l.ket)}</td><td><button class="btn sm" onclick="editLog('${l.id}')">Ubah Status</button> <button class="khusus btn red sm" onclick="hapusLog('${l.id}')">Hapus</button></td></tr>`}),8);
  rows('tR',report().map(l=>{const p=person(l.pid);return `<tr><td>${l.tgl} ${l.waktu}</td><td>${esc(l.pid)}</td><td>${esc(p.nama)}</td><td>${esc(p.kel)}</td><td>${badge(l.status)}</td><td>${esc(l.ket)}</td></tr>`}),6);
  card();
 }
@@ -497,8 +503,8 @@ function overview(){
  const logs=db.log.filter(l=>l.sesi===$('sesi').value), active=db.peserta.filter(p=>p.status==='Aktif');
  const mine=logs.filter(l=>active.some(p=>p.id===l.pid));
  const n=(...s)=>mine.filter(l=>s.includes(l.status)).length;
- const t=active.length,h=n('Hadir'),late=n('Terlambat'),iz=n('Izin','Sakit'),belum=t-h-late-iz-n('Alpa');
- const data=[['TOTAL PESERTA',t,'Terdaftar Aktif','#2563eb,#1d4ed8',2],['HADIR TEPAT',h,(t?Math.round((h+late)/t*100):0)+'% Kehadiran','#059669,#0d9488',4],['TERLAMBAT',late,'Lewat Batas Sesi','#f59e0b,#f97316',3],['IZIN / SAKIT',iz,'Dispensasi','#9333ea,#4f46e5',6],['BELUM HADIR',belum,'Menunggu Scan','#e11d48,#dc2626',1]];
+ const t=active.length,h=n('Hadir'),late=n('Terlambat'),iz=n('Izin','Sakit'),alpa=n('Alpa'),belum=t-h-late-iz-alpa;
+ const data=[['TOTAL PESERTA',t,(t?Math.round((h+late)/t*100):0)+'% sudah datang','#2563eb,#1d4ed8',2],['HADIR TEPAT',h,(t?Math.round(h/t*100):0)+'% dari peserta','#059669,#0d9488',4],['TERLAMBAT',late,'Lewat Batas Sesi','#f59e0b,#f97316',3],['IZIN / SAKIT',iz,'Dispensasi','#9333ea,#4f46e5',6],['BELUM HADIR',belum,alpa?`Alpa: ${alpa}`:'Menunggu Scan','#e11d48,#dc2626',1]];
  $('stats').innerHTML=data.map(d=>`<div class="stat" style="background:linear-gradient(135deg,${d[3]})"><div><strong>${d[0]}</strong><b>${d[1]}</b><small>${d[2]}</small></div><i>${ic(pages[d[4]][4])}</i></div>`).join('');
  let a=0;
  $('donut').style.background=t?`conic-gradient(${[[h,'#10b981'],[late,'#f59e0b'],[iz,'#8b5cf6'],[t-h-late-iz,'#ef4444']].map(([v,c])=>`${c} ${a/t*360}deg ${(a+=v)/t*360}deg`)})`:'#e2e8f0';
@@ -559,11 +565,13 @@ function scan(code){
  if(!s)return fail('Belum ada sesi. Buat sesi kegiatan dulu');
  if(s.status!=='Buka')return fail('Sesi sedang ditutup');
  if(s.tgl!==today())return fail(`Sesi ini untuk tanggal ${tglIndo(s.tgl)}. Pilih sesi hari ini di bagian atas`);
- let l=db.log.find(x=>x.pid===p.id&&x.sesi===s.id), dup=!!l;
- if(!l){
+ if(lewat(s))return fail(`Sesi sudah selesai pukul ${s.selesai}. Admin bisa memperpanjang Jam Selesai di menu Sesi Kegiatan`);
+ let l=db.log.find(x=>x.pid===p.id&&x.sesi===s.id), dup=!!l&&l.status!=='Alpa';
+ if(!dup){
   const waktu=new Date().toTimeString().slice(0,8);
-  l={id:idLog(),sesi:s.id,tgl:today(),waktu,pid:p.id,...cekWaktu(s,waktu)};
-  db.log.push(l);save();render();
+  if(l)Object.assign(l,{tgl:today(),waktu},cekWaktu(s,waktu)); // tadinya Alpa, ternyata datang
+  else{l={id:idLog(),sesi:s.id,tgl:today(),waktu,pid:p.id,...cekWaktu(s,waktu)};db.log.push(l)}
+  save();render();
  }
  if(dup&&$('fIzin')?.dataset.log===l.id&&!$('fIzin').hidden)return;
  sinyal(dup?'sudah':'berhasil');
@@ -747,7 +755,28 @@ function hapus(id){if(confirm('Hapus peserta '+person(id).nama+'?')){db.peserta=
 function editSesi(id){
  const s=db.sesi.find(x=>x.id===id);
  modal(s?'Edit Sesi':'Buat Sesi Baru',[['nama','Nama Sesi','text'],['tgl','Tanggal','date'],['mulai','Jam Mulai','time'],['tol','Toleransi (menit)','number'],['selesai','Jam Selesai','time'],['status','Status','select',['Buka','Tutup']]],
-  s||{tgl:today(),tol:15,status:'Buka'},v=>s?Object.assign(s,v):db.sesi.push({id:nextId(db.sesi,'SESI-'),...v}));
+  s||{tgl:today(),tol:15,status:'Buka'},v=>{
+   const tutup=s&&s.status==='Buka'&&v.status==='Tutup';
+   if(s)Object.assign(s,v);else db.sesi.push({id:nextId(db.sesi,'SESI-'),...v});
+   if(tutup)tandaiAlpa(s);
+  });
+}
+function tandaiAlpa(s){
+ const sudah=new Set(db.log.filter(l=>l.sesi===s.id).map(l=>l.pid)),absen=db.peserta.filter(p=>p.status==='Aktif'&&!sudah.has(p.id));
+ if(!absen.length||!confirm(`Sesi "${s.nama}" ditutup. ${absen.length} peserta belum tercatat. Tandai semuanya sebagai Alpa?\n\nPilih Batal kalau hanya ingin menutup sesi.`))return;
+ absen.forEach(p=>db.log.push({id:idLog(),sesi:s.id,tgl:s.tgl,waktu:s.selesai+':00',pid:p.id,status:'Alpa',ket:'Tidak hadir'}));
+}
+/* 4: hapus sesi & log, khusus Admin */
+function hapusSesi(id){
+ const s=db.sesi.find(x=>x.id===id);if(!s)return;
+ const n=db.log.filter(l=>l.sesi===id).length;
+ if(!confirm(`Hapus sesi "${s.nama}" (${tglIndo(s.tgl)})?`+(n?`\n\n${n} data presensi di sesi ini juga ikut TERHAPUS dan tidak bisa dikembalikan.`:'')))return;
+ db.sesi=db.sesi.filter(x=>x.id!==id);db.log=db.log.filter(l=>l.sesi!==id);save();render();toast('Sesi dihapus');
+}
+function hapusLog(id){
+ const l=db.log.find(x=>x.id===id);
+ if(!l||!confirm(`Hapus presensi ${person(l.pid).nama} (${l.status}, ${l.tgl} ${l.waktu})?`))return;
+ db.log=db.log.filter(x=>x.id!==id);save();render();toast('Data presensi dihapus');
 }
 function editLog(id){
  const l=db.log.find(x=>x.id===id);
@@ -786,7 +815,7 @@ async function unduhLaporan(){
   XLSX.writeFile(wb,`laporan-presensi-${today()}.xlsx`);
  }catch(e){toast(e.message||'Laporan gagal dibuat')}
 }
-function saveSet(e){e.preventDefault();Object.assign(db.set,{mode:$('mode').value,tpl:$('tpl').value,folder:$('folder').value});save();toast('Konfigurasi disimpan')}
+function saveSet(e){e.preventDefault();Object.assign(db.set,{mode:$('mode').value,tpl:$('tpl').value});save();toast('Konfigurasi disimpan')}
 
 ['qP','gP','qL','sL','dL','rS','rG','rD','sesi'].forEach(i=>$(i).addEventListener('input',render));
 setInterval(()=>$('clock').textContent=new Date().toTimeString().slice(0,8),1000);
@@ -824,14 +853,14 @@ function logout(){
  go('overview');
 }
 function hasil(r){
- $('lbtn').disabled=false;
+ $('lbtn').disabled=false;$('lbtn').textContent='Masuk ke Dashboard →';
  if(r.ok&&!r.token)r={ok:false,pesan:'Apps Script belum diperbarui. Deploy versi baru dulu.'};
  if(r.ok)masuk({nama:r.nama,role:r.role,token:r.token});else{$('lmsg').textContent=r.pesan;const k=document.querySelector('.lbox');k.classList.remove('salah');void k.offsetWidth;k.classList.add('salah')}
 }
 $('loginForm').onsubmit=e=>{
  e.preventDefault();
  const u=$('user').value.trim(),p=$('pass').value;
- $('lbtn').disabled=true;$('lmsg').textContent='';
+ $('lbtn').disabled=true;$('lbtn').textContent='Memeriksa akun…';$('lmsg').textContent='';
  const gagal=()=>hasil({ok:false,pesan:'Gagal menghubungi server.'});
  api({aksi:'login',username:u,password:p}).then(hasil).catch(gagal);
 };
