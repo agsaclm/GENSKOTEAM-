@@ -167,6 +167,13 @@ section.baru .donut{animation:mekar .8s .1s cubic-bezier(.2,.9,.3,1) backwards}
 .btn{transition:transform .15s,filter .15s}.btn:hover{filter:brightness(1.06)}.btn:active{transform:scale(.96)}
 @media(max-width:900px){nav button{margin-bottom:0;padding-right:18px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+/* ---------- Login di-scroll sebagai halaman biasa (perbaikan iPhone) ---------- */
+#login{position:relative;inset:auto;display:flex;flex-direction:column;overflow:visible;
+  min-height:100vh;min-height:100dvh;background:#0b1120;backdrop-filter:none;-webkit-backdrop-filter:none}
+#login[hidden]{display:none}
+.lbox{margin:auto;flex:none}
+html:has(#login:not([hidden])),body:has(#login:not([hidden])){background:#0b1120}
+body:has(#login:not([hidden]))>:is(aside,main){display:none}
 </style>
 </head>
 <body>
@@ -887,13 +894,13 @@ function masuk(u){
  if(panitia&&['kegiatan','set'].includes(document.querySelector('section.on').id))go('overview');
  cekLama();isiSet();render();sinkron();
  $('uname').textContent=u.nama;$('urole').textContent=u.role;$('av').textContent=(u.nama||'A')[0];
- $('login').hidden=true;$('pass').value='';lihatPass(false);masukHalaman();
+ $('login').hidden=true;$('pass').value='';lihatPass(false);scrollTo(0,0);aturGeser();masukHalaman();
  try{sessionStorage.setItem('gktUser',JSON.stringify(u))}catch(e){}
 }
 function tampilLogin(pesan){
  user=null;stopCam();
  try{sessionStorage.removeItem('gktUser')}catch(e){}
- $('login').hidden=false;$('lmsg').textContent=pesan;
+ $('login').hidden=false;$('lmsg').textContent=pesan;scrollTo(0,0);
 }
 function logout(){
  const n=beda(base,barisDb(db)).length;
@@ -964,7 +971,7 @@ $('cekForm').onsubmit=async e=>{
    }
    $('cekHasil').insertAdjacentHTML('beforeend','<button type="button" class="btn" id="yaBtn">Ya, Benar!</button>');
    // "Ya, Benar!": langsung kembali ke tampilan awal
-   $('yaBtn').onclick=()=>{$('cekId').value='';$('cekHasil').hidden=true;$('cekHasil').innerHTML='';kunciAdmin();$('login').scrollTop=0};
+   $('yaBtn').onclick=()=>{$('cekId').value='';$('cekHasil').hidden=true;$('cekHasil').innerHTML='';scrollTo=0};
   }
  }catch(err){tampilCek('Gagal menghubungi server.','gagal')}
  $('cekBtn').disabled=false;
