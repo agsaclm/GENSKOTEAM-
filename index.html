@@ -96,7 +96,7 @@ td{padding:15px 20px;border-bottom:1px solid #f1f5f9}
 .idcard .row{display:flex;justify-content:space-between;align-items:center;gap:8px}
 .idcard .logo{width:34px;height:34px;border-radius:9px;font-size:14px}
 .idcard small{font-size:8.5px;color:#94a3b8}
-#qr{background:#fff;padding:7px;border-radius:9px;width:104px;height:104px;color:#000;font-size:9px}
+.qr{background:#fff;padding:7px;border-radius:9px;width:104px;height:104px;color:#000;font-size:9px}
 dialog{margin:auto;border:0;border-radius:20px;padding:28px;width:min(440px,92vw);max-height:90vh}
 dialog::backdrop{background:#0b112099}
 #toast{position:fixed;right:20px;bottom:20px;background:#0b1120;color:#fff;padding:14px 20px;border-radius:12px;display:none;z-index:9}
@@ -174,6 +174,13 @@ section.baru .donut{animation:mekar .8s .1s cubic-bezier(.2,.9,.3,1) backwards}
 .lbox{margin:auto;flex:none}
 html:has(#login:not([hidden])),body:has(#login:not([hidden])){background:#0b1120}
 body:has(#login:not([hidden]))>:is(aside,main){display:none}
+@media screen{#idcard{max-height:70vh;overflow:auto}}
+@media print{
+  #idc .two{display:block}
+  #idc .card{padding:0}
+  #idcard{display:flex;flex-wrap:wrap;gap:4mm;justify-content:center}
+  .idcard{margin:0;break-inside:avoid}
+}
 </style>
 </head>
 <body>
@@ -262,7 +269,13 @@ body:has(#login:not([hidden]))>:is(aside,main){display:none}
 
 <section id="idc"><div class="two">
   <div class="card noprint"><h3>PILIH PESERTA UNTUK DICETAK</h3><p class="sub">Pilih salah satu peserta untuk membuat kartu identitas QR Code siap cetak.</p>
-    <label>Cari Peserta:</label><select class="field" id="pick" onchange="card()"></select>
+    <label>Cari Peserta:</label>
+<div style="display:flex;gap:10px;flex-wrap:wrap">
+  <select class="field" id="pick" onchange="card()" style="flex:2 1 220px;width:auto;min-width:0"></select>
+  <input class="field" id="qC" type="search" placeholder="Cari nama / ID / kelompok..." style="flex:1 1 180px;width:auto">
+</div>
+<label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="semua"> Pilih semua (sesuai pencarian)</label>
+<div class="sub" id="jml"></div>
     <button class="btn dark" style="width:100%;margin-top:20px" onclick="print()">🖨 Cetak ID Card Sekarang</button></div>
   <div class="card"><p class="noprint sub" style="text-align:center;font-weight:700">PRATINJAU KARTU FISIK (UKURAN STANDAR ID CARD 8.5 X 5.4 CM)</p><div id="idcard"></div></div>
 </div></section>
@@ -524,7 +537,7 @@ function go(id){
  document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.p===id));
  $('title').textContent=p[2];$('subtitle').textContent=p[3];
  if(id!=='scan')stopCam();
- render();
+ if(id==='idc'){$('qC').value='';$('semua').checked=false}render();
  sidebar(id);masukHalaman();
 }
 
@@ -538,7 +551,7 @@ function render(){
  options('gP',groups().map(g=>[g,g]),'Semua Kelompok');
  options('rG',groups().map(g=>[g,g]),'Semua Kelompok');
  options('rS',db.sesi.map(s=>[s.id,s.nama]),'Semua Sesi');
- options('pick',db.peserta.map(p=>[p.id,`${p.id} - ${p.nama} (${p.kel})`]));
+ options('pick',daftarCetak().map(p=>[p.id,`${p.id} - ${p.nama} (${p.kel})`]));
  overview();
 
  rows('tP',db.peserta.filter(p=>(p.nama+p.id).toLowerCase().includes($('qP').value.toLowerCase())&&(!$('gP').value||p.kel===$('gP').value)).map(p=>`<tr><td class="mono">${esc(p.id)}</td><td><b>${esc(p.nama)}</b></td><td>${esc(p.jk)}</td><td>${esc(p.kel)}</td><td>${esc(p.hp)}</td><td>${badge(p.status)}</td><td><button class="khusus btn gray sm" onclick="editPeserta('${p.id}')">Edit</button> <button class="btn link sm" onclick="go('idc');$('pick').value='${p.id}';card()">ID Card</button> <button class="khusus btn red sm" onclick="hapus('${p.id}')">Hapus</button></td></tr>`),7);
@@ -850,12 +863,18 @@ function editLog(id){
 
 /* ---------- ID card, laporan, pengaturan ---------- */
 function card(){
- const p=db.peserta.find(x=>x.id===$('pick').value);
- if(!p){$('idcard').innerHTML='';return}
- $('idcard').innerHTML=`<div class="idcard"><div class="row" style="border-bottom:1px solid #334155;padding-bottom:8px"><div class="row"><div class="logo">G</div><div><b>GENSKOTEAM</b><br><small>OFFICIAL PASS</small></div></div><span class="badge" style="background:#172554;color:#fff;font-size:9px">${esc(p.kel)}</span></div>
- <div class="row"><div><small>NAMA PESERTA</small><br><b>${esc(p.nama)}</b><br><b style="font-family:monospace">${esc(p.id)}</b><br><small>${p.jk==='L'?'Laki-laki':'Perempuan'}${p.lahir?' • '+esc(p.lahir):''}</small></div><div id="qr"></div></div>
+const daftarCetak=()=>{const q=$('qC').value.trim().toLowerCase();return db.peserta.filter(p=>`${p.id} ${p.nama} ${p.kel}`.toLowerCase().includes(q))};
+const kartu=p=>`<div class="idcard"><div class="row" style="border-bottom:1px solid #334155;padding-bottom:8px"><div class="row"><div class="logo">G</div><div><b>GENSKOTEAM</b><br><small>OFFICIAL PASS</small></div></div><span class="badge" style="background:#172554;color:#fff;font-size:9px">${esc(p.kel)}</span></div>
+ <div class="row"><div><small>NAMA PESERTA</small><br><b>${esc(p.nama)}</b><br><b style="font-family:monospace">${esc(p.id)}</b><br><small>${p.jk==='L'?'Laki-laki':'Perempuan'}${p.lahir?' • '+esc(p.lahir):''}</small></div><div class="qr" data-id="${esc(p.id)}"></div></div>
  <div class="row" style="border-top:1px solid #1e293b;padding-top:6px"><small>Validasi Kehadiran Digital</small><small>Tahun 2026/2027</small></div></div>`;
- if(window.QRCode)new QRCode($('qr'),{text:p.id,width:90,height:90});else $('qr').textContent='QR butuh internet';
+function card(){
+ const semua=$('semua').checked;
+ const list=semua?daftarCetak().filter(p=>p.status==='Aktif'):db.peserta.filter(p=>p.id===$('pick').value);
+ $('pick').disabled=semua;
+ $('jml').textContent=semua?`${list.length} kartu akan dicetak`:'';
+ $('idcard').innerHTML=list.map(kartu).join('');
+ $('idcard').querySelectorAll('.qr').forEach(el=>{if(window.QRCode)new QRCode(el,{text:el.dataset.id,width:90,height:90});else el.textContent='QR butuh internet'});
+}
 }
 const report=()=>db.log.filter(l=>(!$('rS').value||l.sesi===$('rS').value)&&(!$('rG').value||person(l.pid).kel===$('rG').value)&&(!$('rD').value||l.tgl===$('rD').value));
 async function unduhLaporan(){
@@ -876,7 +895,7 @@ async function unduhLaporan(){
 }
 function saveSet(e){e.preventDefault();Object.assign(db.set,{mode:$('mode').value,tpl:$('tpl').value});save();toast('Konfigurasi disimpan')}
 
-['qP','gP','qL','sL','dL','rS','rG','rD','sesi'].forEach(i=>$(i).addEventListener('input',render));
+['qP','gP','qL','sL','dL','rS','rG','rD','sesi','qC','semua'].forEach(i=>$(i).addEventListener('input',render));
 setInterval(()=>$('clock').textContent=new Date().toTimeString().slice(0,8),1000);
 $('clock').textContent=new Date().toTimeString().slice(0,8);
 isiSet();
