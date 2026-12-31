@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="id">
 <head>
-<!-- versi 31-12-2026 11.25 -->
+<!-- versi 31-12-2026 11.36 -->
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>GenSkoteam Attendance System</title>
@@ -138,6 +138,17 @@ dialog::backdrop{background:#0b112099}
 #cekHasil dt{color:#64748b}#cekHasil dd{margin:0;font-weight:700;overflow-wrap:anywhere}
 .cekbatas{margin-top:22px;text-align:center;color:#94a3b8;border-top:1px solid #e2e8f0;padding-top:14px}
 @media(max-width:900px){aside{position:static;width:100%}.quote{display:none}nav{display:flex;overflow:auto}nav button{width:auto;white-space:nowrap}main{margin:0}section,header{padding:18px}.two,.grid3{grid-template-columns:1fr}}
+/* ---------- Layar HP: stempel kecil menimpa di pojok kanan ---------- */
+@media(max-width:600px){
+ #login{padding:10px}
+ .ltop{padding:24px 14px}.ltop i{width:64px;height:64px;margin-bottom:12px}.ltop h2{font-size:25px}.ltop p{font-size:12px;letter-spacing:1px}
+ #cekForm{padding:20px 16px 0}#loginForm{padding:22px 16px 26px}
+ .cekrow{gap:8px}.cekrow .btn{padding-left:14px;padding-right:14px;white-space:nowrap}
+ #cekHasil .stempel{right:4px;top:112px;width:140px;height:140px;max-width:42%;opacity:.65}
+ #cekHasil h4+dl{grid-template-columns:minmax(0,1fr) auto}
+ #cekHasil dl{grid-template-columns:auto minmax(0,1fr);gap:6px 10px;padding:12px;font-size:14px}
+ #cekHasil .kep,#cekHasil h4{padding-left:12px;padding-right:12px}
+}
 @media print{#login,aside,header,.noprint,#toast{display:none!important}main{margin:0}section{padding:0}.card{border:0;box-shadow:none}}
 /* ---------- Animasi ---------- */
 @keyframes naik{from{opacity:0;transform:translateY(18px)}}
