@@ -862,7 +862,6 @@ function editLog(id){
 }
 
 /* ---------- ID card, laporan, pengaturan ---------- */
-function card(){
 const daftarCetak=()=>{const q=$('qC').value.trim().toLowerCase();return db.peserta.filter(p=>`${p.id} ${p.nama} ${p.kel}`.toLowerCase().includes(q))};
 const kartu=p=>`<div class="idcard"><div class="row" style="border-bottom:1px solid #334155;padding-bottom:8px"><div class="row"><div class="logo">G</div><div><b>GENSKOTEAM</b><br><small>OFFICIAL PASS</small></div></div><span class="badge" style="background:#172554;color:#fff;font-size:9px">${esc(p.kel)}</span></div>
  <div class="row"><div><small>NAMA PESERTA</small><br><b>${esc(p.nama)}</b><br><b style="font-family:monospace">${esc(p.id)}</b><br><small>${p.jk==='L'?'Laki-laki':'Perempuan'}${p.lahir?' • '+esc(p.lahir):''}</small></div><div class="qr" data-id="${esc(p.id)}"></div></div>
@@ -874,7 +873,6 @@ function card(){
  $('jml').textContent=semua?`${list.length} kartu akan dicetak`:'';
  $('idcard').innerHTML=list.map(kartu).join('');
  $('idcard').querySelectorAll('.qr').forEach(el=>{if(window.QRCode)new QRCode(el,{text:el.dataset.id,width:90,height:90});else el.textContent='QR butuh internet'});
-}
 }
 const report=()=>db.log.filter(l=>(!$('rS').value||l.sesi===$('rS').value)&&(!$('rG').value||person(l.pid).kel===$('rG').value)&&(!$('rD').value||l.tgl===$('rD').value));
 async function unduhLaporan(){
@@ -990,7 +988,7 @@ $('cekForm').onsubmit=async e=>{
    }
    $('cekHasil').insertAdjacentHTML('beforeend','<button type="button" class="btn" id="yaBtn">Ya, Benar!</button>');
    // "Ya, Benar!": langsung kembali ke tampilan awal
-   $('yaBtn').onclick=()=>{$('cekId').value='';$('cekHasil').hidden=true;$('cekHasil').innerHTML='';scrollTo=0};
+   $('yaBtn').onclick=()=>{$('cekId').value='';$('cekHasil').hidden=true;$('cekHasil').innerHTML='';kunciAdmin();scrollTo(0,0)};
   }
  }catch(err){tampilCek('Gagal menghubungi server.','gagal')}
  $('cekBtn').disabled=false;
