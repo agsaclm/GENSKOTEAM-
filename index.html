@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="id">
 <head>
-<!-- versi 31-12-2026 09.45 -->
+<!-- versi 31-12-2026 11.05 -->
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>GenSkoteam Attendance System</title>
@@ -918,12 +918,17 @@ $('cekForm').onsubmit=async e=>{
   if(!r.ok||!r.peserta)tampilCek(r.pesan||'Apps Script belum diperbarui.','gagal');
   else{
    const p=r.peserta;
-   // hadir/terlambat didahulukan; kalau tidak ada, pakai catatan izin/sakit/alpa terakhir
-   const catat=s=>(s.ket.match(/^(Hadir|Terlambat|Izin|Sakit|Alpa)\b/)||[])[1];
-   const akhir=r.sesi.filter(s=>s.sudah).pop()||r.sesi.filter(catat).pop();
-   const st=akhir?catat(akhir):r.sesi.some(s=>s.berjalan)?'Belum absen':'',hadir=!!(akhir&&akhir.sudah);
+   // stempel mengikuti sesi berjalan yang sudah mulai (jam mulai paling akhir);
+   // kalau tidak ada, pakai catatan hari ini
+   const catat=x=>(x.ket.match(/^(Hadir|Terlambat|Izin|Sakit|Alpa)\b/)||[])[1];
+   const kini=new Date().toTimeString().slice(0,5);
+   const aktif=r.sesi.filter(x=>x.berjalan&&x.mulai<=kini).sort((a,b)=>a.mulai.localeCompare(b.mulai)).pop();
+   const sesi=aktif||r.sesi.filter(x=>x.sudah).pop()||r.sesi.filter(catat).pop()||r.sesi.find(x=>x.berjalan);
+   const akhir=sesi&&catat(sesi)?sesi:null;
+   const st=akhir?catat(akhir):sesi?'Belum absen':'',hadir=!!(akhir&&akhir.sudah);
    const judul=!r.sesi.length?'Tidak ada sesi hari ini':hadir?'✓ Sudah absen':akhir?'Tercatat '+st.toLowerCase():'Belum absen';
-   tampilCek(judul,hadir?'ya':akhir?st.toLowerCase():'',[['ID Peserta',p.id],['Nama',p.nama],['L/P',p.jk],['Kelompok',p.kel],['No. HP Wali',p.hp],['Status',p.status],...r.sesi.map(s=>[s.nama,s.ket])],[
+   const namaSesi=sesi?sesi.nama:'';
+   tampilCek(namaSesi?judul+' · '+namaSesi:judul,hadir?'ya':akhir?st.toLowerCase():'',[['ID Peserta',p.id],['Nama',p.nama],['L/P',p.jk],['Kelompok',p.kel],['No. HP Wali',p.hp],['Status',p.status],...r.sesi.map(s=>[s.nama,s.ket])],[
     ['Rekap hari ini',r.sesi.map(s=>[`${s.nama} (mulai ${s.mulai})`,s.rekap])],
     ['Riwayat kehadiran',(r.riwayat||[]).map(x=>[`${x.tgl} · ${x.nama}`,x.status])]
    ]);
@@ -940,7 +945,8 @@ $('cekForm').onsubmit=async e=>{
      <text x="100" y="76" font-size="11">${tgl}</text>
      <rect x="40" y="84" width="120" height="32" rx="4" fill="none" stroke="currentColor" stroke-width="3"/>
      <text x="100" y="107" font-size="${status.length>9?13.5:panjang?16:23}" letter-spacing="${panjang?1:2}">${status}</text>
-     <text x="100" y="134" font-size="12">${hadir&&jam?jam+' WIB':''}</text></svg>`);
+     <text x="100" y="134" font-size="12">${hadir&&jam?jam+' WIB':''}</text>
+     <text x="100" y="149" font-size="10">${esc(namaSesi.length>16?namaSesi.slice(0,15)+'…':namaSesi)}</text></svg>`);
    }
   }
  }catch(err){tampilCek('Gagal menghubungi server.','gagal')}
