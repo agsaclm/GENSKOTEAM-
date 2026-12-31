@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="id">
 <head>
-<!-- versi 31-12-2026 11.05 -->
+<!-- versi 31-12-2026 11.25 -->
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>GenSkoteam Attendance System</title>
@@ -919,11 +919,13 @@ $('cekForm').onsubmit=async e=>{
   else{
    const p=r.peserta;
    // stempel mengikuti sesi berjalan yang sudah mulai (jam mulai paling akhir);
-   // kalau tidak ada, pakai catatan hari ini
+   // kalau tidak ada, pakai catatan hari ini yang jamnya paling baru
    const catat=x=>(x.ket.match(/^(Hadir|Terlambat|Izin|Sakit|Alpa)\b/)||[])[1];
    const kini=new Date().toTimeString().slice(0,5);
    const aktif=r.sesi.filter(x=>x.berjalan&&x.mulai<=kini).sort((a,b)=>a.mulai.localeCompare(b.mulai)).pop();
-   const sesi=aktif||r.sesi.filter(x=>x.sudah).pop()||r.sesi.filter(catat).pop()||r.sesi.find(x=>x.berjalan);
+   const waktu=x=>(x.ket.match(/\d\d:\d\d(:\d\d)?/)||[''])[0];
+   const terbaru=r.sesi.filter(catat).sort((a,b)=>waktu(a).localeCompare(waktu(b))).pop(); // status apa pun
+   const sesi=aktif||terbaru||r.sesi.find(x=>x.berjalan);
    const akhir=sesi&&catat(sesi)?sesi:null;
    const st=akhir?catat(akhir):sesi?'Belum absen':'',hadir=!!(akhir&&akhir.sudah);
    const judul=!r.sesi.length?'Tidak ada sesi hari ini':hadir?'✓ Sudah absen':akhir?'Tercatat '+st.toLowerCase():'Belum absen';
